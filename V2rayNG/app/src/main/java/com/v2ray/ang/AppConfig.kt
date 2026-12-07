@@ -123,6 +123,14 @@ object AppConfig {
      * текущие настройки.
      */
     const val PREF_CORE_PROXY_ENDPOINT = "pref_core_proxy_endpoint"
+    /**
+     * JSON-снимок [com.v2ray.ang.dto.RunningProxyEndpoint] СЛУЖЕБНОГО inbound
+     * cert-fetch: HTTP-inbound без сниффинга, чей трафик уходит в proxy до
+     * пользовательских правил маршрута. Через него идут обновление подписки и
+     * получение отпечатка, чтобы гео/доменные правила не рвали соединение
+     * (вещдок лога 05.12.2026: «sniffed domain» -> «taking detour [block]»).
+     */
+    const val PREF_CORE_CERT_FETCH_ENDPOINT = "pref_core_cert_fetch_endpoint"
     const val PREF_GEO_FILES_SOURCES = "pref_geo_files_sources"
     const val PREF_USE_HEV_TUNNEL = "pref_use_hev_tunnel_v2"
     const val PREF_HEV_TUNNEL_LOGLEVEL = "pref_hev_tunnel_loglevel"

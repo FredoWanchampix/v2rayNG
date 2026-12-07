@@ -88,7 +88,25 @@ data class RunningProxyEndpoint(
          * @return снимок или null, если в конфиге нет HTTP inbound
          *   (например, профиль поднят без локального прокси).
          */
-        fun fromCoreConfig(configJson: String?, configType: String? = null): RunningProxyEndpoint? {
+        fun fromCoreConfig(configJson: String?, configType: String? = null): RunningProxyEndpoint? =
+            fromCoreConfigForTag(configJson, null, configType)
+
+        /**
+         * Разбор конфига ядра с ограничением на КОНКРЕТНЫЙ тег inbound.
+         *
+         * Нужен для служебного inbound cert-fetch: клиент обязан подключаться
+         * именно к нему (его трафик уходит в proxy до пользовательских правил и
+         * сниффинг на нём выключен), а не к обычному HTTP-порту.
+         *
+         * @param requiredTag если задан, рассматриваются только inbound'ы с этим
+         *   тегом; иначе - любой HTTP inbound (прежнее поведение).
+         * @return снимок или null, если подходящего inbound нет.
+         */
+        fun fromCoreConfigForTag(
+            configJson: String?,
+            requiredTag: String?,
+            configType: String? = null,
+        ): RunningProxyEndpoint? {
             if (configJson.isNullOrBlank()) return null
             // Разбор нарочно самодостаточный: без JsonUtil/LogUtil, которые тянут
             // MMKV и android.util.Log и потому падают в unit-тестах (и маскируют
@@ -115,6 +133,11 @@ data class RunningProxyEndpoint(
                 val protocol = inbound.get("protocol")?.takeIf { it.isJsonPrimitive }?.asString ?: continue
                 val port = inbound.get("port")?.takeIf { it.isJsonPrimitive }?.asInt
 
+                // requiredTag (служебный inbound получения отпечатка) имеет
+                // приоритет: его трафик уходит в proxy до пользовательских правил,
+                // поэтому именно к нему обязан подключаться TlsCertFetcher.
+                val tag = inbound.get("tag")?.takeIf { it.isJsonPrimitive }?.asString
+                if (requiredTag != null && tag != requiredTag) continue
                 if (protocol == "http" && port != null && port > 0 && httpPort == null) {
                     httpPort = port
                     httpListen = inbound.get("listen")?.takeIf { it.isJsonPrimitive }?.asString
