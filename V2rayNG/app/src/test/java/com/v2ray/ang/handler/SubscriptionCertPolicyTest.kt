@@ -439,6 +439,30 @@ class SubscriptionCertPolicyTest {
         )
     }
 
+    // ---------- таймаут попытки зависит от маршрута ----------
+
+    /**
+     * Вещдок 05.12.2026: через профиль успешные попытки занимали 3,5–5,5 с при
+     * лимите 5 с, а отказ для albania.changedomain.beer:8444 пришёл ровно через
+     * 5,008 с (таймаут, не отказ сертификата). Через профиль бюджет обязан быть
+     * с запасом; прямой путь остаётся прежним.
+     */
+    @Test
+    fun `via profile attempt gets a larger timeout than direct`() {
+        val direct = SubscriptionCertPolicy.timeoutMsFor(SubscriptionCertPolicy.FetchAttempt.DIRECT)
+        val viaProfile = SubscriptionCertPolicy.timeoutMsFor(SubscriptionCertPolicy.FetchAttempt.VIA_PROFILE)
+
+        assertEquals(5_000L, direct)
+        assertEquals(15_000L, viaProfile)
+        assertTrue(viaProfile > direct)
+    }
+
+    @Test
+    fun `direct timeout keeps the previous five second budget`() {
+        // Прежнее значение TIMEOUT_MS = 5000L не должно измениться для прямого пути.
+        assertEquals(SubscriptionCertPolicy.TIMEOUT_DIRECT_MS, 5_000L)
+    }
+
     /** Оба свитча выключены — поведение ровно как до фичи. */
     @Test
     fun `both switches off leaves profile untouched`() {

@@ -34,7 +34,13 @@ import libv2ray.Libv2ray
  * значение идёт в [ProfileItem.pinnedCA256] и затем в pinnedPeerCertSha256 ядра.
  */
 object CertificateFingerprintManager {
-    private const val TIMEOUT_MS = 5000L
+    /**
+     * Таймаут QUIC-рукопожатия (нативная функция). Единое значение живёт в
+     * [SubscriptionCertPolicy.TIMEOUT_DIRECT_MS], чтобы 5 с не дублировались
+     * в двух местах; для TLS-попыток таймаут зависит от маршрута
+     * ([SubscriptionCertPolicy.timeoutMsFor]).
+     */
+    private const val TIMEOUT_MS = SubscriptionCertPolicy.TIMEOUT_DIRECT_MS
 
     /**
      * Прежняя точка входа (кнопка «Получить отпечаток сертификата»): маршрут
@@ -97,6 +103,10 @@ object CertificateFingerprintManager {
         val dialAddress = if (needsIp) resolveDialAddress(server) else server
 
         for (attempt in attempts) {
+            // Таймаут зависит от маршрута: через профиль рукопожатие идёт поверх
+            // туннеля и по вещдоку занимает до ~5,5 с при прежнем лимите ровно 5 с
+            // (см. SubscriptionCertPolicy.timeoutMsFor). Прямой путь не меняется.
+            val timeoutMs = SubscriptionCertPolicy.timeoutMsFor(attempt)
             val sha256 = when {
                 useQuic -> fetchQuic(dialAddress, port, serverName, profile)
                 attempt == SubscriptionCertPolicy.FetchAttempt.VIA_PROFILE && proxyRoute != null ->
@@ -104,14 +114,14 @@ object CertificateFingerprintManager {
                         address = server,
                         port = port,
                         serverName = serverName,
-                        timeoutMs = TIMEOUT_MS,
+                        timeoutMs = timeoutMs,
                         proxy = proxyRoute,
                     )
                 else -> TlsCertFetcher.fetchTls(
                     address = dialAddress,
                     port = port,
                     serverName = serverName,
-                    timeoutMs = TIMEOUT_MS,
+                    timeoutMs = timeoutMs,
                     proxy = null,
                 )
             }
