@@ -1044,10 +1044,15 @@ fun importConfigViaSub() {
                 try {
                     val order = moveServerInGroup(groupId, action.fromGuid, action.toGuid)
                     cacheMutex.withLock {
-                        val cached = groupDataCache.remove(groupId)?.associateBy { it.guid }
-                        val cachedMap: Map<String, com.v2ray.ang.dto.entities.ServersCache>? = cached
-                        if (order != null && cachedMap != null && order.size == cachedMap.size && order.all { guid -> cachedMap.containsKey(guid) }) {
-                            groupDataCache[groupId] = order.map(cachedMap::getValue)
+                        // Явные типы: order приходит из moveServerInGroup (MutableList<String>?),
+                        // cached - Map<String, ServersCache> из кэша группы.
+                        val orderGuids: List<String>? = order
+                        val cachedMap: Map<String, com.v2ray.ang.dto.entities.ServersCache>? =
+                            groupDataCache.remove(groupId)?.associateBy { it.guid }
+                        if (orderGuids != null && cachedMap != null &&
+                            orderGuids.size == cachedMap.size && orderGuids.all(cachedMap::containsKey)
+                        ) {
+                            groupDataCache[groupId] = orderGuids.map(cachedMap::getValue)
                         }
                     }
                     order != null
