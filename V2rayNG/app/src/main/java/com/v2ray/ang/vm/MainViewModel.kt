@@ -1045,8 +1045,9 @@ fun importConfigViaSub() {
                     val order = moveServerInGroup(groupId, action.fromGuid, action.toGuid)
                     cacheMutex.withLock {
                         val cached = groupDataCache.remove(groupId)?.associateBy { it.guid }
-                        if (order != null && cached != null && order.size == cached.size && order.all { guid -> cached.containsKey(guid) }) {
-                            groupDataCache[groupId] = order.map(cached::getValue)
+                        val cachedMap: Map<String, com.v2ray.ang.dto.entities.ServersCache>? = cached
+                        if (order != null && cachedMap != null && order.size == cachedMap.size && order.all { guid -> cachedMap.containsKey(guid) }) {
+                            groupDataCache[groupId] = order.map(cachedMap::getValue)
                         }
                     }
                     order != null

@@ -11,6 +11,9 @@ import com.v2ray.ang.R
 import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.util.NoiseProfileUtil
 import com.v2ray.ang.ui.mobile.compose.FormTextField
+import com.v2ray.ang.ui.mobile.compose.FormDropdownField
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 
 class ServerWireguardActivity : BaseServerActivity() {
 
@@ -148,6 +151,13 @@ class ServerWireguardActivity : BaseServerActivity() {
             supportingText = stringResource(R.string.server_lab_noises_hint),
             maxLines = 10
         )
+    }
+
+    private fun applyNoises(state: ServerUiState, noises: String) {
+        state.noisesJson = noises
+        runCatching {
+            state.finalMask = NoiseProfileUtil.mergeNoisesIntoFinalMask(state.finalMask, noises).orEmpty()
+        }
     }
 
     private companion object {
