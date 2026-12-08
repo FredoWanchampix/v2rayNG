@@ -10,7 +10,14 @@ plugins {
 android {
     ndkVersion = "30.0.16248370"
     namespace = "com.v2ray.ang"
-    compileSdk = 37
+    // Android 37.1: зависимость androidx.compose 1.13.x и секция Android SDK
+    // upstream требуют компиляции под API 37.1 (проверка AAR metadata). targetSdk
+    // остаётся 37 - это отдельная настройка.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.v2ray.ang"
