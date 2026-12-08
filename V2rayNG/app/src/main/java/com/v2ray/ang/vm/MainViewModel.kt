@@ -896,7 +896,6 @@ fun whitelistSearch() {
             _uiState.update { it.copy(isTesting = false) }
             return
         }
-        testingGroupId = groupId
         _uiState.update {
             it.copy(
                 isTesting = true,
@@ -1046,7 +1045,7 @@ fun importConfigViaSub() {
                     val order = moveServerInGroup(groupId, action.fromGuid, action.toGuid)
                     cacheMutex.withLock {
                         val cached = groupDataCache.remove(groupId)?.associateBy { it.guid }
-                        if (order != null && cached != null && order.size == cached.size && order.all { it in cached }) {
+                        if (order != null && cached != null && order.size == cached.size && order.all { guid -> cached.containsKey(guid) }) {
                             groupDataCache[groupId] = order.map(cached::getValue)
                         }
                     }

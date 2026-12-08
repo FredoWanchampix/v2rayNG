@@ -2,6 +2,7 @@ package com.v2ray.ang.ui.mobile.server
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -104,6 +105,14 @@ class ServerWireguardActivity : BaseServerActivity() {
             )
         )
     }
+    private fun initialPresetFor(noisesJson: String?): String {
+        val canonical = NoiseProfileUtil.normalizeNoises(noisesJson) ?: return ""
+        for (key in listOf(NoiseProfileUtil.PRESET_AMNEZIA, NoiseProfileUtil.PRESET_QUIC, NoiseProfileUtil.PRESET_WARP)) {
+            if (NoiseProfileUtil.presetJson(key) == canonical) return key
+        }
+        return PRESET_CUSTOM
+    }
+
     @Composable
     private fun WireguardNoiseFields(state: ServerUiState) {
         val presetLabels = listOf(
@@ -139,5 +148,10 @@ class ServerWireguardActivity : BaseServerActivity() {
             supportingText = stringResource(R.string.server_lab_noises_hint),
             maxLines = 10
         )
+    }
+
+    private companion object {
+        /** Маркер «свой список»: не совпадает ни с одним пресетом. */
+        private const val PRESET_CUSTOM = "custom"
     }
 }
