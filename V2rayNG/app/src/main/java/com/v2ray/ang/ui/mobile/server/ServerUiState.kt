@@ -75,7 +75,48 @@ class ServerUiState(
     echConfigList: String = "",
     verifyPeerCertByName: String = "",
     pinnedCA256: String = "",
-    isFetchingCert: Boolean = false
+    isFetchingCert: Boolean = false,
+    noisesJson: String = "",
+    enableSessionResumption: Boolean? = null,
+    hy2Transport: String = "",
+    mimicDomains: String = "",
+    ocFlavor: String = "anyconnect",
+    ocAuthGroup: String = "",
+    fptnToken: String = "",
+    hy1RecvWindowConn: String = "",
+    hy1RecvWindow: String = "",
+    hy1DisableMtuDiscovery: Boolean = false,
+    hy1LazyStart: Boolean = false,
+    awgVersion: String = "3",
+    awgJc: String = "",
+    awgJmin: String = "",
+    awgJmax: String = "",
+    awgS1: String = "",
+    awgS2: String = "",
+    awgS3: String = "",
+    awgS4: String = "",
+    awgH1: String = "",
+    awgH2: String = "",
+    awgH3: String = "",
+    awgH4: String = "",
+    awgI1: String = "",
+    awgI2: String = "",
+    awgI3: String = "",
+    awgI4: String = "",
+    awgI5: String = "",
+    awgJ1: String = "",
+    awgJ2: String = "",
+    awgJ3: String = "",
+    awgItime: String = "",
+    awgHeaderProtectionKey: String = "",
+    awgContentPaddingAddition: String = "",
+    awgRekeyAfterTime: String = "",
+    awgRekeyTimeout: String = "",
+    awgRejectAfterTime: String = "",
+    awgKeepaliveTimeout: String = "",
+    awgMaxHandshakeAttempts: String = "",
+    awgRandomTrailers: Boolean = false,
+    awgDisableCookies: Boolean = false
 ) {
     var configType by mutableStateOf(configType)
     var remarks by mutableStateOf(remarks)
@@ -133,6 +174,47 @@ class ServerUiState(
     var pinnedCA256 by mutableStateOf(pinnedCA256)
     var isFetchingCert by mutableStateOf(isFetchingCert)
 
+    var awgMaxHandshakeAttempts by mutableStateOf(awgMaxHandshakeAttempts)
+    var awgI4 by mutableStateOf(awgI4)
+    var awgDisableCookies by mutableStateOf(awgDisableCookies)
+    var awgJ1 by mutableStateOf(awgJ1)
+    var awgRekeyTimeout by mutableStateOf(awgRekeyTimeout)
+    var hy1DisableMtuDiscovery by mutableStateOf(hy1DisableMtuDiscovery)
+    var hy1LazyStart by mutableStateOf(hy1LazyStart)
+    var awgH2 by mutableStateOf(awgH2)
+    var awgI5 by mutableStateOf(awgI5)
+    var hy1RecvWindow by mutableStateOf(hy1RecvWindow)
+    var awgJ3 by mutableStateOf(awgJ3)
+    var ocAuthGroup by mutableStateOf(ocAuthGroup)
+    var awgRejectAfterTime by mutableStateOf(awgRejectAfterTime)
+    var awgI2 by mutableStateOf(awgI2)
+    var awgJ2 by mutableStateOf(awgJ2)
+    var awgS3 by mutableStateOf(awgS3)
+    var awgRekeyAfterTime by mutableStateOf(awgRekeyAfterTime)
+    var awgJmin by mutableStateOf(awgJmin)
+    var awgH3 by mutableStateOf(awgH3)
+    var awgKeepaliveTimeout by mutableStateOf(awgKeepaliveTimeout)
+    var awgH4 by mutableStateOf(awgH4)
+    var awgS2 by mutableStateOf(awgS2)
+    var hy1RecvWindowConn by mutableStateOf(hy1RecvWindowConn)
+    var awgS4 by mutableStateOf(awgS4)
+    var awgJmax by mutableStateOf(awgJmax)
+    var awgS1 by mutableStateOf(awgS1)
+    var awgHeaderProtectionKey by mutableStateOf(awgHeaderProtectionKey)
+    var mimicDomains by mutableStateOf(mimicDomains)
+    var awgContentPaddingAddition by mutableStateOf(awgContentPaddingAddition)
+    var ocFlavor by mutableStateOf(ocFlavor)
+    var awgH1 by mutableStateOf(awgH1)
+    var awgI1 by mutableStateOf(awgI1)
+    var awgVersion by mutableStateOf(awgVersion)
+    var hy2Transport by mutableStateOf(hy2Transport)
+    var enableSessionResumption by mutableStateOf(enableSessionResumption)
+    var awgRandomTrailers by mutableStateOf(awgRandomTrailers)
+    var awgJc by mutableStateOf(awgJc)
+    var fptnToken by mutableStateOf(fptnToken)
+    var noisesJson by mutableStateOf(noisesJson)
+    var awgI3 by mutableStateOf(awgI3)
+    var awgItime by mutableStateOf(awgItime)
     var isRemarksError by mutableStateOf(false)
     var isAddressError by mutableStateOf(false)
     var isPortError by mutableStateOf(false)
@@ -212,8 +294,99 @@ class ServerUiState(
             mldsa65Verify = mldsa65Verify,
             echConfigList = echConfigList,
             verifyPeerCertByName = verifyPeerCertByName,
-            pinnedCA256 = pinnedCA256
-        )
+            pinnedCA256 = pinnedCA256,
+            // Поля-«мешки» наших протоколов: hysteria v1 tuning (mihomo) и
+            // AmneziaWG-опции. Собираются из полей выше той же версии фильтрацией.
+            hysteriaOptions = if (configType == EConfigType.HYSTERIA) buildHysteriaOptions().nullIfBlank() else null,
+            amneziaOptions = buildAmneziaOptions().nullIfBlank()
+        ).let { profile ->
+            // Mimic - это транспорт Hysteria2: редактор один, сохранённый тип
+            // следует выбранному транспорту.
+            if (profile.configType == EConfigType.HYSTERIA2 && hy2Transport == "mimic") {
+                profile.copy(configType = EConfigType.MIMIC)
+            } else if (profile.configType == EConfigType.MIMIC && hy2Transport != "mimic") {
+                profile.copy(configType = EConfigType.HYSTERIA2)
+            } else {
+                profile
+            }
+        }
+
+/**
+     * Hysteria v1 tuning-поля в JSON-blob для mihomo (recv-window-conn,
+     * recv-window, disable-mtu-discovery). Схема проверена `mihomo -t`.
+     */
+    private fun buildHysteriaOptions(): String {
+        val o = org.json.JSONObject()
+        hy1RecvWindowConn.toIntOrNull()?.takeIf { it > 0 }?.let { o.put("recvWindowConn", it) }
+        hy1RecvWindow.toIntOrNull()?.takeIf { it > 0 }?.let { o.put("recvWindow", it) }
+        if (hy1DisableMtuDiscovery) o.put("disableMtuDiscovery", true)
+        if (hy1LazyStart) o.put("lazyStart", true)
+        return if (o.length() == 0) "" else o.toString()
+    }
+
+/**
+     * Packs the non-blank AmneziaWG fields into the JSON blob the mihomo sidecar
+     * consumes, keeping only the parameters valid for the selected version.
+     *
+     * mihomo runs two incompatible AmneziaWG implementations and rejects a mix:
+     * version 3 accepts header-protection-key / content-padding-addition / the
+     * five rekey-keepalive timings / random-trailers / disable-cookies and
+     * *rejects* j1-j3 and itime, while the legacy v1.x/v2 implementation is the
+     * other way round. The editor hides the irrelevant half, but the hidden
+     * fields still hold their old values in this state object (for example after
+     * importing an awg:// link and then switching the version), so they are
+     * filtered here too - otherwise a profile would carry an invalid mix into
+     * the generated config and mihomo would refuse to start it.
+     *
+     * s1-s4, jc/jmin/jmax, h1-h4 and i1-i5 are valid in both implementations.
+     */
+    private fun buildAmneziaOptions(): String {
+        val opts = org.json.JSONObject()
+        val version = awgVersion.trim()
+        // mihomo: `3` selects the AmneziaWG v3 implementation; ANY other value
+        // (including unset) selects the legacy v1.x/v2 implementation. So the
+        // test is equality with "3", not inequality with "1".
+        val isV3 = version == "3"
+        version.toIntOrNull()?.let { opts.put("version", it) }
+
+        // Integer knobs shared by every version. `itime` is v1.5-only, so it is
+        // handled with the legacy block below instead.
+        mapOf(
+            "jc" to awgJc, "jmin" to awgJmin, "jmax" to awgJmax,
+            "s1" to awgS1, "s2" to awgS2, "s3" to awgS3, "s4" to awgS4
+        ).forEach { (k, v) -> v.toIntOrNull()?.let { opts.put(k, it) } }
+
+        // String knobs shared by every version.
+        mapOf(
+            "h1" to awgH1, "h2" to awgH2, "h3" to awgH3, "h4" to awgH4,
+            "i1" to awgI1, "i2" to awgI2, "i3" to awgI3, "i4" to awgI4, "i5" to awgI5
+        ).forEach { (k, v) -> v.takeIf { it.isNotBlank() }?.let { opts.put(k, it) } }
+
+        if (isV3) {
+            // AmneziaWG 3.x parameters (3.1 for random-trailers/disable-cookies).
+            mapOf(
+                "header-protection-key" to awgHeaderProtectionKey,
+                "content-padding-addition" to awgContentPaddingAddition,
+                "rekey-after-time" to awgRekeyAfterTime,
+                "rekey-timeout" to awgRekeyTimeout,
+                "reject-after-time" to awgRejectAfterTime,
+                "keepalive-timeout" to awgKeepaliveTimeout,
+                "max-handshake-attempts" to awgMaxHandshakeAttempts
+            ).forEach { (k, v) -> v.takeIf { it.isNotBlank() }?.let { opts.put(k, it) } }
+            if (awgRandomTrailers) opts.put("randomTrailers", true)
+            if (awgDisableCookies) opts.put("disableCookies", true)
+        } else {
+            // AmneziaWG 1.5-only junk packets and their cadence.
+            mapOf(
+                "j1" to awgJ1, "j2" to awgJ2, "j3" to awgJ3
+            ).forEach { (k, v) -> v.takeIf { it.isNotBlank() }?.let { opts.put(k, it) } }
+            awgItime.toIntOrNull()?.let { opts.put("itime", it) }
+        }
+
+        return if (opts.length() == 0) "" else opts.toString()
+    }
+
+
     }
 
     companion object {
@@ -274,8 +447,59 @@ class ServerUiState(
                 mldsa65Verify = initialConfig.mldsa65Verify ?: "",
                 echConfigList = initialConfig.echConfigList ?: "",
                 verifyPeerCertByName = initialConfig.verifyPeerCertByName ?: "",
-                pinnedCA256 = initialConfig.pinnedCA256 ?: ""
-            )
+                pinnedCA256 = initialConfig.pinnedCA256 ?: "",
+                // Mimic редактируется формой Hysteria2: транспорт восстанавливается
+                // из сохранённого типа, иначе Mimic-профиль открылся бы как hy2.
+                hy2Transport = if (initialConfig.configType == EConfigType.MIMIC) "mimic" else ""
+            ).apply {
+                runCatching {
+                    org.json.JSONObject(initialConfig.hysteriaOptions.orEmpty())
+                }.getOrNull()?.let { o ->
+                    if (o.has("recvWindowConn")) hy1RecvWindowConn = o.optInt("recvWindowConn").toString()
+                    if (o.has("recvWindow")) hy1RecvWindow = o.optInt("recvWindow").toString()
+                    hy1DisableMtuDiscovery = o.optBoolean("disableMtuDiscovery", false)
+                    hy1LazyStart = o.optBoolean("lazyStart", false)
+                }
+                val opts = runCatching {
+                    org.json.JSONObject(initialConfig.amneziaOptions.orEmpty())
+                }.getOrNull()
+                opts?.let { o ->
+                    awgVersion = o.optInt("version", 3).toString()
+                    listOf("jc", "jmin", "jmax", "s1", "s2", "s3", "s4", "itime").forEach { k ->
+                        if (o.has(k)) {
+                            val v = o.opt(k)?.toString().orEmpty()
+                            when (k) {
+                                "jc" -> awgJc = v; "jmin" -> awgJmin = v; "jmax" -> awgJmax = v
+                                "s1" -> awgS1 = v; "s2" -> awgS2 = v; "s3" -> awgS3 = v
+                                "s4" -> awgS4 = v; "itime" -> awgItime = v
+                            }
+                        }
+                    }
+                    listOf("h1","h2","h3","h4","i1","i2","i3","i4","i5","j1","j2","j3",
+                        "header-protection-key","content-padding-addition","rekey-after-time",
+                        "rekey-timeout","reject-after-time","keepalive-timeout","max-handshake-attempts"
+                    ).forEach { k ->
+                        if (o.has(k)) {
+                            val v = o.optString(k)
+                            when (k) {
+                                "h1" -> awgH1 = v; "h2" -> awgH2 = v; "h3" -> awgH3 = v; "h4" -> awgH4 = v
+                                "i1" -> awgI1 = v; "i2" -> awgI2 = v; "i3" -> awgI3 = v
+                                "i4" -> awgI4 = v; "i5" -> awgI5 = v
+                                "j1" -> awgJ1 = v; "j2" -> awgJ2 = v; "j3" -> awgJ3 = v
+                                "header-protection-key" -> awgHeaderProtectionKey = v
+                                "content-padding-addition" -> awgContentPaddingAddition = v
+                                "rekey-after-time" -> awgRekeyAfterTime = v
+                                "rekey-timeout" -> awgRekeyTimeout = v
+                                "reject-after-time" -> awgRejectAfterTime = v
+                                "keepalive-timeout" -> awgKeepaliveTimeout = v
+                                "max-handshake-attempts" -> awgMaxHandshakeAttempts = v
+                            }
+                        }
+                    }
+                    awgRandomTrailers = o.optBoolean("randomTrailers", false)
+                    awgDisableCookies = o.optBoolean("disableCookies", false)
+                }
+            }
 
         fun from(
             initialConfig: ProfileItem
@@ -290,4 +514,5 @@ class ServerUiState(
             }
         )
     }
+
 }

@@ -70,6 +70,7 @@ import com.v2ray.ang.R
 import com.v2ray.ang.enums.PermissionType
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
+import com.v2ray.ang.extension.toast
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.QrSegmentCodec
 import com.v2ray.ang.vm.ScannerViewModel

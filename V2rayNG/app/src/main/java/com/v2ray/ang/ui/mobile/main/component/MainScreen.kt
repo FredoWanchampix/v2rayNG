@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
@@ -115,7 +116,7 @@ fun MainScreen(
         try {
             val targetGroupIndex = latestGroups.indexOfFirst { it.id == target.groupId }
             if (targetGroupIndex !in 0 until pagerState.pageCount) {
-                mainViewModel.onAction(MainAction.LocateHandled)
+                mainViewModel.onAction(MainAction.LocateHandled(target))
                 return@LaunchedEffect
             }
             if (pagerState.settledPage != targetGroupIndex) {
@@ -145,7 +146,7 @@ fun MainScreen(
         showDelZeroSpeedConfirm = showDelZeroSpeedConfirm,
         onDismissDelZeroSpeed = { showDelZeroSpeedConfirm = false },
         onConfirmDelZeroSpeed = { showDelZeroSpeedConfirm = false; onAction(MainAction.RemoveZeroSpeedServers) },
-        showRemoveConfirm = showRemoveConfirm,
+        showRemoveConfirm = showRemoveConfirm?.let { ServerDeleteTarget(it, "") },
         onDismissRemove = { showRemoveConfirm = null },
         onConfirmRemove = { guid -> showRemoveConfirm = null; onAction(MainAction.RemoveServer(guid)) }
     )
