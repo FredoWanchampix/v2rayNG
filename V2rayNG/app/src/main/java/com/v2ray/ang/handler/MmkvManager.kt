@@ -27,6 +27,7 @@ import com.v2ray.ang.dto.entities.SubscriptionCache
 import com.v2ray.ang.dto.entities.SubscriptionItem
 import com.v2ray.ang.dto.entities.WebDavConfig
 import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.extension.moveGuid
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.util.ZeroSpeedRemovalPolicy
@@ -202,6 +203,33 @@ object MmkvManager {
         }
     }
 
+
+    /** Reorder the complete stored index without replacing it with a filtered or stale UI snapshot. */
+    internal fun moveServerInGroup(groupId: String, fromGuid: String, toGuid: String): List<String>? =
+        withProfileIndexLock {
+            val order = decodeServerList(groupId)
+            if (!order.moveGuid(fromGuid, toGuid)) return@withProfileIndexLock null
+            requireStorageWrite(persistServerList(order, groupId), "Failed to save profile order")
+            order
+        }
+
+
+    /**
+     * Decodes the server list for a given subscription.
+     * If subscriptionId is empty, returns ungrouped servers.
+     * Otherwise, returns servers from the specified subscription's serverList.
+     *
+     * @param subscriptionId The subscription ID.
+     * @return The list of server GUIDs.
+     */
+    fun decodeServerList(subscriptionId: String): MutableList<String> {
+        val json = mainStorage.decodeString(serverListKey(subscriptionId))
+        return if (json.isNullOrBlank()) {
+            mutableListOf()
+        } else {
+            JsonUtil.fromJsonSafe(json, Array<String>::class.java)?.toMutableList() ?: mutableListOf()
+        }
+    }
 
     /**
      * Decodes the server list for a given subscription.
