@@ -25,6 +25,13 @@ import com.v2ray.ang.util.PackageUidResolver
 import com.v2ray.ang.util.Utils
 
 object CoreConfigManager {
+    /**
+     * Тег служебного HTTP-inbound для получения отпечатка сертификата через
+     * профиль: его трафик уходит в proxy раньше пользовательских правил, а
+     * сниффинг на нём выключен.
+     */
+    const val CERT_FETCH_INBOUND_TAG = "cert-fetch"
+
     private var initConfigCache: String? = null
     private var initConfigCacheWithTun: String? = null
 
@@ -240,6 +247,18 @@ object CoreConfigManager {
         }
 
         // User routing rules (policyGroupBalancerTags rewrites TAG_PROXY→balancer when main is POLICYGROUP).
+        // Правило служебного inbound ставится ПЕРВЫМ, до пользовательских правил:
+        // запрос получения отпечатка обязан идти в proxy, какие бы гео/доменные
+        // правила ни были заданы.
+        if (v2rayConfig.inbounds.any { it.tag == CERT_FETCH_INBOUND_TAG }) {
+            v2rayConfig.routing.rules.add(
+                0,
+                V2rayConfig.RoutingBean.RulesBean(
+                    inboundTag = arrayListOf(CERT_FETCH_INBOUND_TAG),
+                    outboundTag = AppConfig.TAG_PROXY,
+                )
+            )
+        }
         configureRouting(configContext, v2rayConfig, policyGroupBalancerTags)
         configureFakeDns(v2rayConfig)
         configureDns(configContext, v2rayConfig, policyGroupBalancerTags)
@@ -608,8 +627,28 @@ object CoreConfigManager {
         inbound2.settings?.udp = null
         v2rayConfig.inbounds.add(inbound2)
 
+        // Служебный inbound ТОЛЬКО для получения отпечатка через профиль.
+        // Вещдок 05.12.2026: CONNECT шёл на обычный HTTP-inbound, ядро сниффило
+        // SNI и применяло пользовательские правила ("sniffed domain: ... ->
+        // taking detour [block]"), запрос умирал до TLS. Здесь сниффинг ВЫКЛЮЧЕН,
+        // порт выделенный loopback-порт, обычный трафик его не использует.
+        val certFetchInbound = JsonUtil.fromJson(JsonUtil.toJson(inbound1), V2rayConfig.InboundBean::class.java)
+            ?: error("Failed to clone inbound template for cert fetch")
+        certFetchInbound.tag = CERT_FETCH_INBOUND_TAG
+        certFetchInbound.port = Utils.findRandomFreePort()
+        certFetchInbound.protocol = EConfigType.HTTP.name.lowercase()
+        certFetchInbound.settings?.auth = null
+        certFetchInbound.settings?.udp = null
+        certFetchInbound.sniffing?.enabled = false
+        certFetchInbound.sniffing?.routeOnly = false
+        certFetchInbound.sniffing?.destOverride?.clear()
+        v2rayConfig.inbounds.add(certFetchInbound)
+
         if (!enableLocalProxy) {
-            v2rayConfig.inbounds.removeIf { it.protocol == "socks" || it.protocol == "http" }
+            // cert-fetch живёт независимо от свитча локального прокси: он служебный.
+            v2rayConfig.inbounds.removeIf {
+                (it.protocol == "socks" || it.protocol == "http") && it.tag != CERT_FETCH_INBOUND_TAG
+            }
         }
 
         if (needTun()) {

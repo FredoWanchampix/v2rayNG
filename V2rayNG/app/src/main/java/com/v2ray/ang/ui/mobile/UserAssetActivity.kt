@@ -31,6 +31,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
@@ -86,6 +88,12 @@ private data class AssetDeleteTarget(val guid: String, val name: String) {
     }
 }
 
+/** Действия кнопки загрузки geo-файлов: напрямую или через включённый профиль. */
+enum class DownloadAction(@StringRes val labelRes: Int) {
+    Direct(R.string.asset_action_update_direct),
+    ViaProfile(R.string.sub_update_via_active_proxy),
+}
+
 class UserAssetActivity : HelperBaseComponentActivity() {
 
     private val viewModel: UserAssetViewModel by viewModels()
@@ -110,7 +118,9 @@ class UserAssetActivity : HelperBaseComponentActivity() {
             onAddFileClick = { showFileChooser() },
             onAddUrlClick = { startActivity(Intent(this, UserAssetUrlActivity::class.java)) },
             onAddQrcodeClick = { importAssetFromQRcode() },
-            onDownloadClick = { viewModel.downloadGeoFilesAndRefresh(extDir) },
+            onDownloadClick = { action ->
+                viewModel.downloadGeoFilesAndRefresh(extDir, viaProfile = action == DownloadAction.ViaProfile)
+            },
             onEditAsset = { guid ->
                 startActivity(Intent(this, UserAssetUrlActivity::class.java).putExtra("assetId", guid))
             },
@@ -214,7 +224,7 @@ internal fun UserAssetScreen(
     onAddFileClick: () -> Unit,
     onAddUrlClick: () -> Unit,
     onAddQrcodeClick: () -> Unit,
-    onDownloadClick: () -> Unit,
+    onDownloadClick: (DownloadAction) -> Unit,
     onEditAsset: (String) -> Unit,
     onRemoveAsset: (String, String) -> Unit
 ) {
@@ -251,8 +261,25 @@ internal fun UserAssetScreen(
                             }
                         }
                     }
-                    IconButton(onClick = onDownloadClick) {
+                    Box(modifier = Modifier.wrapContentSize(Alignment.TopEnd)) {
+                        var showDownloadMenu by remember { mutableStateOf(false) }
+                        IconButton(onClick = { showDownloadMenu = true }) {
                         Icon(painterResource(R.drawable.ic_cloud_download_24dp), contentDescription = stringResource(R.string.acc_download_file))
+                    }
+                        DropdownMenu(
+                            expanded = showDownloadMenu,
+                            onDismissRequest = { showDownloadMenu = false }
+                        ) {
+                            DownloadAction.entries.forEach { action ->
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(action.labelRes)) },
+                                    onClick = {
+                                        showDownloadMenu = false
+                                        onDownloadClick(action)
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
             )

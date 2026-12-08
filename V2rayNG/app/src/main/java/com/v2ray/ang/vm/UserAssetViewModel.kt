@@ -12,6 +12,7 @@ import com.v2ray.ang.dto.entities.AssetUrlItem
 import com.v2ray.ang.extension.concatUrl
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.util.ActiveProfileRoute
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
@@ -141,18 +142,43 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
         }
     }
 
-    fun downloadGeoFilesAndRefresh(extDir: File) {
-        toast(R.string.msg_downloading_content)
+    fun downloadGeoFilesAndRefresh(extDir: File, viaProfile: Boolean = false) {
         launchLoading {
             val currentSource = _geoFilesSource.value
             reload(currentSource, extDir).join()
 
-            val proxyUsername = SettingsManager.getSocksUsername()
-            val proxyPassword = SettingsManager.getSocksPassword()
-            val httpPort = SettingsManager.getHttpPort()
+            // Через профиль: адрес/порт/креды - из снимка РЕАЛЬНО запущенного ядра
+            // (ActiveProfileRoute), а не из настроек, и при неподходящем режиме
+            // загрузка не идёт вовсе (прямой запрос обошёл бы профиль).
+            var httpHost = AppConfig.LOOPBACK
+            var httpPort = 0
+            var proxyUsername: String? = null
+            var proxyPassword: String? = null
+            if (viaProfile) {
+                val route = withContext(Dispatchers.IO) { ActiveProfileRoute.resolve() }
+                ActiveProfileRoute.log("Geo asset update", route)
+                when (route.mode) {
+                    ActiveProfileRoute.Mode.NONE -> {
+                        toast(R.string.toast_requires_active_proxy); return@launchLoading
+                    }
+                    ActiveProfileRoute.Mode.PROFILE_WITHOUT_LOCAL_PROXY -> {
+                        toast(R.string.toast_requires_active_proxy_no_local_proxy); return@launchLoading
+                    }
+                    ActiveProfileRoute.Mode.TUNNEL_DIRECT,
+                    ActiveProfileRoute.Mode.LOCAL_HTTP_PROXY -> Unit
+                }
+                httpHost = route.httpHost; httpPort = route.httpPort
+                proxyUsername = route.proxyUsername; proxyPassword = route.proxyPassword
+                toast(R.string.asset_update_via_profile_active)
+            } else {
+                toast(R.string.msg_downloading_content)
+                proxyUsername = SettingsManager.getSocksUsername()
+                proxyPassword = SettingsManager.getSocksPassword()
+                httpPort = SettingsManager.getHttpPort()
+            }
 
             val result = withContext(Dispatchers.IO) {
-                downloadGeoFiles(extDir, httpPort, proxyUsername, proxyPassword)
+                downloadGeoFiles(extDir, httpHost, httpPort, proxyUsername, proxyPassword)
             }
 
             if (result.successCount > 0) {
@@ -205,6 +231,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
 
     suspend fun downloadGeoFiles(
         extDir: File,
+        httpHost: String = AppConfig.LOOPBACK,
         httpPort: Int,
         proxyUsername: String? = null,
         proxyPassword: String? = null,
@@ -219,8 +246,10 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
                 val item = cache.assetUrl
                 _uiState.value = _uiState.value.copy(downloadingItem = item.remarks)
                 onProgress?.invoke(item.remarks)
-                val portsToTry = if (httpPort == 0) listOf(0) else listOf(httpPort, 0)
-                if (portsToTry.any { tryDownload(item, extDir, it, proxyUsername, proxyPassword) }) {
+                // Строго через профиль: при ненулевом порте прямого отката нет
+                // (приложение исключено из своего туннеля, прямой запрос обошёл бы профиль).
+                val portsToTry = if (httpPort == 0) listOf(0) else listOf(httpPort)
+                if (portsToTry.any { tryDownload(item, extDir, httpHost, it, proxyUsername, proxyPassword) }) {
                     successCount++
                 } else {
                     failures.add(item.remarks)
@@ -236,6 +265,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
     private fun tryDownload(
         item: AssetUrlItem,
         extDir: File,
+        httpHost: String,
         httpPort: Int,
         proxyUsername: String? = null,
         proxyPassword: String? = null
@@ -248,6 +278,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
                     UrlContentRequest(
                         url = item.url,
                         timeout = 15000,
+                        httpHost = httpHost,
                         httpPort = httpPort,
                         proxyUsername = proxyUsername,
                         proxyPassword = proxyPassword

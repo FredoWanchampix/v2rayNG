@@ -766,6 +766,25 @@ object CoreServiceManager {
             AppConfig.PREF_CORE_PROXY_ENDPOINT,
             JsonUtil.toJson(endpoint)
         )
+
+        // Отдельный снимок служебного cert-fetch inbound (без сниффинга, его трафик
+        // уходит в proxy до пользовательских правил). Нет inbound-а - очищаем,
+        // чтобы не подключиться к вчерашнему порту.
+        val certFetch = RunningProxyEndpoint.fromCoreConfigForTag(
+            configJson,
+            CoreConfigManager.CERT_FETCH_INBOUND_TAG,
+            configType?.name,
+        )
+        MmkvManager.encodeSettings(
+            AppConfig.PREF_CORE_CERT_FETCH_ENDPOINT,
+            certFetch?.let { JsonUtil.toJson(it) } ?: ""
+        )
+        if (certFetch != null) {
+            LogUtil.i(
+                AppConfig.TAG,
+                "StartCore-Manager: опубликован снимок cert-fetch ${certFetch.host}:${certFetch.port}"
+            )
+        }
     }
 
     /**

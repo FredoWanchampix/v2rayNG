@@ -104,6 +104,9 @@ data class ProfileItem(
     var proxyChainProfileList: List<String>? = null,
 
     var browserDialerMode: String? = null,
+    var xdriveExtra: String? = null,
+    var xdriveSecrets: String? = null,
+    var xdriveService: String? = null,
 ) {
 
     companion object {

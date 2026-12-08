@@ -34,7 +34,10 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
         state.isAddressError = addressErr
         state.isPortError = portErr
 
-        return !(remarksErr || addressErr || portErr)
+        // Проблемы с сохранением payload/index в forке не глотаются: ошибка
+        // хранилища должна дойти до пользователя, а не остаться в логе.
+        val hasError = remarksErr || addressErr || portErr
+        return !hasError
     }
 
     fun validateCommonConfig(state: ServerUiState, config: ProfileItem): Boolean {

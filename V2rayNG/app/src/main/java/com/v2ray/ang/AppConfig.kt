@@ -123,6 +123,13 @@ object AppConfig {
      * текущие настройки.
      */
     const val PREF_CORE_PROXY_ENDPOINT = "pref_core_proxy_endpoint"
+    /**
+     * JSON-снимок [com.v2ray.ang.dto.RunningProxyEndpoint] СЛУЖЕБНОГО inbound
+     * cert-fetch: HTTP-inbound без сниффинга, чей трафик уходит в proxy до
+     * пользовательских правил маршрута. Через него идут обновление подписки и
+     * получение отпечатка, чтобы гео/доменные правила не рвали соединение.
+     */
+    const val PREF_CORE_CERT_FETCH_ENDPOINT = "pref_core_cert_fetch_endpoint"
     const val EXTRA_REFRESH_AFTER_IMPORT = "$ANG_PACKAGE.extra.REFRESH_AFTER_IMPORT"
     const val MSG_SUB_UPDATE_FINISH = 82
     const val PREF_DNS_PARALLEL_QUERY = "pref_dns_parallel_query"
