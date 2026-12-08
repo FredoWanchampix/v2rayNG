@@ -50,6 +50,21 @@ import com.v2ray.ang.ui.mobile.compose.verticalScrollbar
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.SubEditViewModel
 import kotlinx.coroutines.launch
+import android.text.TextUtils
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import com.v2ray.ang.enums.EConfigType
+import com.v2ray.ang.extension.toast
+import com.v2ray.ang.extension.toastSuccess
+import com.v2ray.ang.handler.SettingsChangeManager
+import com.v2ray.ang.handler.SettingsManager
+import com.v2ray.ang.handler.SubscriptionUpdater
+import com.v2ray.ang.util.SubLinkDecoder
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 class SubEditActivity : BaseComponentActivity() {
     private val viewModel: SubEditViewModel by viewModels()
@@ -207,13 +222,24 @@ fun SubEditScreen(
                 onValueChange = { remarks = it },
                 isError = isRemarksError
             )
-            FormTextField(
-                label = stringResource(R.string.sub_setting_url),
-                value = url,
-                onValueChange = { url = it },
-                isError = isUrlError,
-                supportingText = if (isUrlError) stringResource(R.string.toast_invalid_url) else null
-            )
+            Box {
+                FormTextField(
+                    stringResource(R.string.sub_setting_url), url, { url = it },
+                    modifier = Modifier.fillMaxWidth().padding(end = 64.dp)
+                )
+                Box(
+                    modifier = Modifier.width(80.dp).align(Alignment.CenterEnd),
+                    contentAlignment = Alignment.Center
+                ) {
+                    // Разворачивает happ://crypt5/... и другие обёртки в обычный URL.
+                    IconButton(onClick = { decodeLink() }) {
+                        Icon(
+                            painterResource(R.drawable.ic_decrypt_24dp),
+                            contentDescription = stringResource(R.string.acc_decrypt_link)
+                        )
+                    }
+                }
+            }
             FormTextField(stringResource(R.string.sub_setting_user_agent), userAgent, { userAgent = it })
             FormTextField(stringResource(R.string.sub_setting_request_headers), requestHeaders, { requestHeaders = it })
             FormTextField(stringResource(R.string.sub_setting_filter), filter, { filter = it })
@@ -310,7 +336,6 @@ fun SubEditScreen(
     if (showDeleteConfirm) {
         DeleteConfirmDialog(
             message = stringResource(R.string.confirm_delete_subscription_group),
-            itemName = initial.remarks,
             onConfirm = onDelete,
             onDismiss = { showDeleteConfirm = false }
         )
