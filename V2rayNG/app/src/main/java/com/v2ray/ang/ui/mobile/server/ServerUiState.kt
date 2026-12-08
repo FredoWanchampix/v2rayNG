@@ -311,6 +311,10 @@ class ServerUiState(
             }
         }
 
+
+
+    }
+
 /**
      * Hysteria v1 tuning-поля в JSON-blob для mihomo (recv-window-conn,
      * recv-window, disable-mtu-discovery). Схема проверена `mihomo -t`.
@@ -384,9 +388,6 @@ class ServerUiState(
         }
 
         return if (opts.length() == 0) "" else opts.toString()
-    }
-
-
     }
 
     companion object {

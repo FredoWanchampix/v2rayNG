@@ -78,7 +78,7 @@ internal fun TvSubscriptionList(
     onUpdateMore: (List<String>) -> Unit
 ) {
     val groups by subscriptions.subsFlow.collectAsStateWithLifecycle()
-    val bitmap by subscriptions.qrCode.collectAsStateWithLifecycle()
+    val bitmaps by subscriptions.qrCode.collectAsStateWithLifecycle()
     val ids = remember(groups) { groups.map { it.guid } }
     val toolbar = remember { toolbarControls.associateWith { FocusRequester() } }
     val back = toolbar.getValue(SubscriptionControl.Back)
@@ -130,8 +130,8 @@ internal fun TvSubscriptionList(
         onOpenEditor(id)
     }
 
-    LaunchedEffect(ready, windowFocused, dialog, bitmap, removing) {
-        if (!restoreOnReturn || !ready || !windowFocused || dialog != null || bitmap != null || removing) return@LaunchedEffect
+    LaunchedEffect(ready, windowFocused, dialog, bitmaps, removing) {
+        if (!restoreOnReturn || !ready || !windowFocused || dialog != null || bitmaps.isNotEmpty() || removing) return@LaunchedEffect
         inputMode.requestInputMode(InputMode.Keyboard)
         val target = targetFor(focusedId, focusedControl) ?: targetFor(editorNeighbor, SubscriptionControl.Group)
         if (target == null || !requestRow(target)) requestFocusWhenReady(toolbar[focusedControl] ?: back)
@@ -230,5 +230,5 @@ internal fun TvSubscriptionList(
             else -> Unit
         }
     }
-    bitmap?.let { TvQRCodeDialog(it, subscriptions::dismissQRCode) }
+    bitmaps.firstOrNull()?.let { TvQRCodeDialog(it, subscriptions::dismissQRCode) }
 }

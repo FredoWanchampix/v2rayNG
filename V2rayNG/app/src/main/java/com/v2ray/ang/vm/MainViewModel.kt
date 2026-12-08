@@ -1086,7 +1086,7 @@ fun importConfigViaSub() {
         }
     }
 
-    fun testAllRealPing(onlyTcp: Boolean = false) {
+    fun testAllRealPing(onlyTcp: Boolean = false, onlyIcmp: Boolean = false) {
         cancelAllPing()
         val groupId = uiState.value.selectedGroupId
         val servers = currentServers()
@@ -1111,7 +1111,8 @@ fun importConfigViaSub() {
             key = AppConfig.MSG_MEASURE_CONFIG_START,
             subscriptionId = groupId,
             serverGuids = if (uiState.value.searchQuery.isNotEmpty()) serverGuids else emptyList(),
-            onlyTcp = onlyTcp
+            onlyTcp = onlyTcp,
+            onlyIcmp = onlyIcmp
         )
         _uiState.update {
             it.copy(

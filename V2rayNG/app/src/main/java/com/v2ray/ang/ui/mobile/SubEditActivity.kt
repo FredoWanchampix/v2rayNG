@@ -140,6 +140,35 @@ fun SubEditScreen(
     var prevProfile by rememberSaveable { mutableStateOf(initial.prevProfile ?: "") }
     var nextProfile by rememberSaveable { mutableStateOf(initial.nextProfile ?: "") }
 
+    fun decodeLink() {
+        val raw = url
+        if (raw.isBlank()) {
+            context.toast(R.string.sub_link_not_supported)
+            return
+        }
+        scope.launch(Dispatchers.Default) {
+            // RSA-4096 в happ://crypt5 — считаем вне главного потока.
+            val result = SubLinkDecoder.decode(raw)
+            withContext(Dispatchers.Main) {
+                when (result) {
+                    is SubLinkDecoder.Result.Success -> {
+                        url = result.url
+                        context.toastSuccess(R.string.sub_link_decoded)
+                    }
+
+                    SubLinkDecoder.Result.AlreadyPlain ->
+                        context.toast(R.string.sub_link_already_plain)
+
+                    is SubLinkDecoder.Result.Failed ->
+                        context.toast(result.messageRes)
+                }
+            }
+        }
+    }
+
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var showPrevProfileDialog by rememberSaveable { mutableStateOf(false) }
     var showNextProfileDialog by rememberSaveable { mutableStateOf(false) }

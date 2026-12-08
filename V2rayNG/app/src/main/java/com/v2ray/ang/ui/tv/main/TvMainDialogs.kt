@@ -45,7 +45,7 @@ internal class TvMainDialogActions(
 
 @Composable
 internal fun TvMainDialogs(
-    shareQRCodeBitmap: Bitmap?,
+    shareQRCodeBitmaps: List<Bitmap>,
     selectedGuid: String?,
     onAction: (MainAction) -> Unit,
     onEdit: (MainAction.EditServer, TvMainFocusTarget.Profile) -> Unit,
@@ -60,8 +60,8 @@ internal fun TvMainDialogs(
     }
     // ShareQRCode publishes its bitmap synchronously. A missing bitmap means the dialog closed
     // or the code could not be generated; both should return to the originating row.
-    LaunchedEffect(shareQRCodeBitmap, qrOrigin) {
-        if (shareQRCodeBitmap == null) qrOrigin?.let {
+    LaunchedEffect(shareQRCodeBitmaps, qrOrigin) {
+        if (shareQRCodeBitmaps.isEmpty()) qrOrigin?.let {
             qrOrigin = null
             onRestoreFocus(it)
         }
@@ -115,8 +115,8 @@ internal fun TvMainDialogs(
             onDismiss = { close(false) }
         )
     }
-    if (shareQRCodeBitmap != null) {
-        TvQRCodeDialog(shareQRCodeBitmap) { onAction(MainAction.DismissQRCodeDialog) }
+    if (shareQRCodeBitmaps.isNotEmpty()) {
+        TvQRCodeDialog(shareQRCodeBitmaps.first()) { onAction(MainAction.DismissQRCodeDialog) }
     }
 
     content(

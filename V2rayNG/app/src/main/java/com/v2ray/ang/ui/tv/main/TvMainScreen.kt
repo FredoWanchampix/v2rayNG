@@ -181,7 +181,7 @@ internal fun TvMainScreen(
     }
 
     TvMainDialogs(
-        shareQRCodeBitmap = uiState.shareQRCodeBitmap,
+        shareQRCodeBitmaps = uiState.shareQRCodeBitmaps,
         selectedGuid = uiState.selectedGuid,
         onAction = onAction,
         onEdit = ::openEditor,
