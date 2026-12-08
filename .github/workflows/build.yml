@@ -73,6 +73,10 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 90
     needs: [fptn, dnsproxy, speedprobe]
+    env:
+      # Версия NDK из upstream: одна переменная на установку (шаг Install Android NDK)
+      # и на gradle (-PNDK_VERSION). Раньше здесь был Literal 30.0.16248370.
+      NDK_VERSION: '30.0.16248370'
 
     steps:
       - name: Checkout code
