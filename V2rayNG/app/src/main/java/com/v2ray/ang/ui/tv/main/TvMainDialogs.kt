@@ -93,7 +93,11 @@ internal fun TvMainDialogs(
                             onRestoreFocus(target.origin)
                         }
                     }
-                }) { _, name -> deleteTarget = TvDeleteTarget(name, target.origin, target.neighbor) }
+                }) { guid ->
+                    // onRemove теперь принимает только guid (upstream):
+                    // имя для диалога удаления берём из профиля цели.
+                    deleteTarget = TvDeleteTarget(target.profile.remarks, target.origin, target.neighbor)
+                }
             },
             {
                 shareTarget = null

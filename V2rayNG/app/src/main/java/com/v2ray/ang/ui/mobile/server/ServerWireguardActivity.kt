@@ -104,7 +104,8 @@ class ServerWireguardActivity : BaseServerActivity() {
             )
         )
     }
-private fun WireguardNoiseFields(state: ServerUiState) {
+    @Composable
+    private fun WireguardNoiseFields(state: ServerUiState) {
         val presetLabels = listOf(
             stringResource(R.string.noise_preset_none),
             stringResource(R.string.noise_preset_amnezia),

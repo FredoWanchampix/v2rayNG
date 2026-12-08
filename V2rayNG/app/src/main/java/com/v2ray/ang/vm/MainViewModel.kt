@@ -930,7 +930,7 @@ fun importConfigViaSub() {
                             toast(R.string.title_update_subscription_no_subscription)
 
                         result.successCount > 0 && result.failureCount + result.skipCount == 0 ->
-                            toast(getString(R.string.title_update_config_count, result.configCount))
+                            toast(getQuantityString(R.plurals.title_update_config_count, result.configCount, result.configCount))
 
                         else ->
                             toast(getString(R.string.title_update_subscription_result, result.configCount, result.successCount, result.failureCount, result.skipCount))
@@ -1046,7 +1046,7 @@ fun importConfigViaSub() {
                     val order = moveServerInGroup(groupId, action.fromGuid, action.toGuid)
                     cacheMutex.withLock {
                         val cached = groupDataCache.remove(groupId)?.associateBy { it.guid }
-                        if (order != null && cached != null && order.size == cached.size && order.all(cached::containsKey)) {
+                        if (order != null && cached != null && order.size == cached.size && order.all { it in cached }) {
                             groupDataCache[groupId] = order.map(cached::getValue)
                         }
                     }

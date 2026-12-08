@@ -252,5 +252,11 @@ private fun MainMoreMenuAction.dispatch(onAction: (MainAction) -> Unit, onBulkDe
         MainMoreMenuAction.TestAll -> onAction(MainAction.TestAllServers)
         MainMoreMenuAction.TestAllRealPing -> onAction(MainAction.TestRealAllServers)
         MainMoreMenuAction.UpdateSubscriptions -> onAction(MainAction.UpdateSubscriptions)
+        // Новые пункты меню форка: на TV у них нет отдельного экрана, действие
+        // уходит в обычную обработку MainViewModel.
+        MainMoreMenuAction.DeleteZeroSpeed -> onAction(MainAction.RemoveZeroSpeedServers)
+        MainMoreMenuAction.SortBySpeedResults -> onAction(MainAction.SortBySpeedResults)
+        MainMoreMenuAction.TestAllIcmpPing -> onAction(MainAction.TestIcmpAllServers)
+        MainMoreMenuAction.WhitelistSearch -> onAction(MainAction.WhitelistSearch)
     }
 }

@@ -90,8 +90,6 @@ class ServerHysteria2Activity : BaseServerActivity() {
     }
 
     @Composable
-
-    @Composable
     private fun MimicTransportFields(state: ServerUiState) {
         // Mimic masks traffic as one of the domains below; the rest of the
         // Hysteria2/TLS knobs are not read by the mimic-client sidecar, so they

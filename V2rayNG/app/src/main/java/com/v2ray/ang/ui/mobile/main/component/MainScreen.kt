@@ -74,6 +74,10 @@ fun MainScreen(
     val removeServer: (String) -> Unit = { guid ->
         if (confirmRemove) showRemoveConfirm = guid else onAction(MainAction.RemoveServer(guid))
     }
+    // Upstream-компонент списка передаёт ещё и имя профиля: для диалога
+    // подтверждения оно не нужно (сообщение берётся из ресурсов), поэтому
+    // второй аргумент намеренно игнорируется.
+    val removeServerWithName: (String, String) -> Unit = { guid, _ -> removeServer(guid) }
 
     var locateInProgress by remember { mutableStateOf(false) }
 
@@ -284,7 +288,7 @@ fun MainScreen(
                                 onMoreServer = { guid, profile ->
                                     shareTarget = Triple(guid, profile, true)
                                 },
-                                onRemoveServer = removeServer,
+                                onRemoveServer = removeServerWithName,
                                 contentPadding = PaddingValues(
                                     start = 0.dp,
                                     top = 0.dp,

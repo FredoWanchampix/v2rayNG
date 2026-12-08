@@ -140,6 +140,9 @@ fun SubEditScreen(
     var prevProfile by rememberSaveable { mutableStateOf(initial.prevProfile ?: "") }
     var nextProfile by rememberSaveable { mutableStateOf(initial.nextProfile ?: "") }
 
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+
     fun decodeLink() {
         val raw = url
         if (raw.isBlank()) {
@@ -165,9 +168,6 @@ fun SubEditScreen(
             }
         }
     }
-
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
 
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var showPrevProfileDialog by rememberSaveable { mutableStateOf(false) }
