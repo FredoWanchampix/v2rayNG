@@ -45,17 +45,6 @@
     <string name="menu_item_import_config_manually_trojan">Add [Trojan]</string>
     <string name="menu_item_import_config_manually_wireguard">Add [WireGuard]</string>
     <string name="menu_item_import_config_manually_hysteria2">Add [Hysteria2]</string>
-    <string name="menu_item_import_config_manually_hysteria">Add [Hysteria]</string>
-    <string name="server_lab_hy1_auth">auth (string token)</string>
-    <string name="server_lab_hy1_auth_hint">Hysteria v1 auth string; base64 form is decoded on import</string>
-    <string name="server_lab_hy1_protocol">protocol</string>
-    <string name="server_lab_hy1_obfs">obfs (obfuscation string)</string>
-    <string name="server_lab_hy1_peer_hint">peer = SNI of the TLS certificate (key peer in hysteria:// links)</string>
-    <string name="server_lab_hy1_recv_window_conn">recv-window-conn (bytes, optional)</string>
-    <string name="server_lab_hy1_recv_window">recv-window (bytes, optional)</string>
-    <string name="server_lab_hy1_disable_mtu">disable MTU discovery</string>
-    <string name="server_lab_hy1_lazy_start">lazy start (connect on first use)</string>
-    <string name="server_lab_hy1_bandwidth_required">Hysteria v1 requires upload and download bandwidth (mihomo rejects without them)</string>
     <string name="menu_item_import_config_manually_masque">Add [MASQUE]</string>
     <string name="confirm_delete_visible_profiles">Are you sure you want to delete all profiles currently shown?</string>
     <string name="confirm_delete_duplicate_profiles">Are you sure you want to delete all duplicate profiles currently shown?</string>
@@ -151,28 +140,12 @@
     <string name="server_lab_bandwidth_down">Download bandwidth (supported units: k/m/g/t)</string>
     <string name="server_lab_bandwidth_up">Upload bandwidth (supported units: k/m/g/t)</string>
     <string name="server_lab_xhttp_mode">XHTTP Mode</string>
-    <string name="server_lab_xhttp_extra">XHTTP Extra JSON (advanced): { XHTTPObject }</string>
-    <string name="server_lab_xhttp_extra_hint">Parsed and applied by the core as xhttp transport extra (xmux, xPaddingBytes, scStreamUpServerSecs and other keys)</string>
-    <string name="toast_invalid_xhttp_extra">Invalid XHTTP Extra JSON</string>
-    <string name="qr_segment_counter">QR %1$d of %2$d</string>
-    <string name="qr_scan_hint_multi">The link is long: scan the QR codes one by one in order — the app assembles them into the full link without loss</string>
-    <string name="qr_scan_progress">Segment %1$d of %2$d received — scan the next QR</string>
-    <string name="qr_scan_crc_failed">QR series could not be assembled: checksum mismatch. Rescan the codes of the same series</string>
-    <string name="toast_qr_create_failed">Failed to create QR code</string>
-    <string name="toast_qr_too_long_reason">QR code cannot be generated for this reason: the link is longer than the capacity of a single QR (%1$d bytes) and was split into %2$d segments — scan them in order, or use another export method (clipboard, file)</string>
-    <string name="server_lab_final_mask">FinalMask JSON (advanced): { FinalMaskObject }</string>
-    <string name="server_lab_final_mask_hint">Parsed and applied by the core (Xray v26.11.9, streamSettings.finalmask). The noise field above edits only the udp noise part of this object</string>
-    <string name="toast_invalid_final_mask">Invalid finalMask JSON</string>
-    <string name="noise_preset_none">No noise</string>
-    <string name="noise_preset_amnezia">AmneziaWG: 4 junk packets 40-70</string>
-    <string name="noise_preset_quic">QUIC-like noise</string>
-    <string name="noise_preset_warp">WARP: hex + 8 random 23-911</string>
-    <string name="noise_preset_custom">Custom list (edited manually)</string>
-    <string name="server_lab_noise_preset">Noise preset (DPI protection)</string>
-    <string name="server_lab_noise_preset_hint">Optional. Fills the noise list below; applied before the WireGuard handshake</string>
-    <string name="server_lab_noises">Noise list (JSON array)</string>
-    <string name="server_lab_noises_hint">Optional: [{"rand":"23-911","delay":"1-3"}] or {"type":"hex|str|base64|exp","packet":"...","delay":"1-3"}</string>
-    <string name="server_lab_noises_placeholder">[{"rand":"23-911","delay":"1-3"}]</string>
+    <string name="server_lab_xhttp_extra">XHTTP Extra raw JSON, format: { XHTTPObject }</string>
+    <string name="server_lab_xdrive_service">xdrive service</string>
+    <string name="server_lab_xdrive_remote_folder">xdrive remote folder</string>
+    <string name="server_lab_xdrive_secrets">xdrive secrets, comma separated (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_extra">xdrive Extra raw JSON, format: { XDriveObject } (s3, template, xmux…)</string>
+    <string name="server_lab_final_mask">finalMask raw JSON, format: { FinalMaskObject }</string>
     <string name="server_lab_ech_config_list" translatable="false">echConfigList</string>
     <string name="server_lab_verify_peer_cert_by_name">Verify peer certificate by name</string>
     <string name="server_lab_pinned_ca256">Certificate fingerprint (SHA-256)</string>
@@ -227,9 +200,9 @@
 
     <string name="subscription_updater_job_tips">The task will run in the background, and progress information will be displayed in the notification.</string>
     <string name="title_pref_auto_test_after_update_subscription">Auto test after updating subscription</string>
-    <string name="summary_pref_auto_test_after_update_subscription">Automated testing takes a long time. If enabled, the task will run in the background; otherwise, it will run on the current page.</string>
+    <string name="summary_pref_auto_test_after_update_subscription">Automated testing takes a long time.</string>
     <string name="title_pref_auto_remove_invalid_after_test">Auto delete invalid config after testing</string>
-    <string name="summary_pref_auto_remove_invalid_after_test">Test results may not be accurate; deleted config cannot be recovered.</string>
+    <string name="summary_pref_auto_remove_invalid_after_test">Deleted config cannot be recovered.</string>
     <string name="title_pref_auto_sort_after_test">Auto sort after testing</string>
     <string name="summary_pref_auto_sort_after_test">Test results may not be accurate;</string>
 
@@ -278,6 +251,14 @@
 
     <string name="title_pref_domestic_dns">Direct DNS (optional)</string>
     <string name="summary_pref_domestic_dns" translatable="false">DNS</string>
+
+    <string name="title_pref_dns_validate_region">Validate Region</string>
+    <string name="summary_pref_dns_validate_region">Check the region of local DNS results and fall back to remote DNS on mismatch.</string>
+
+    <string name="title_dns_parallel_query">DNS Parallel Query</string>
+    <string name="summary_dns_parallel_query">Query multiple DNS servers in parallel and use the fastest response.</string>
+    <string name="title_dns_serve_stale">DNS Serve Stale</string>
+    <string name="summary_dns_serve_stale">When enabled, reduces DNS lookup waits; expired results are still used while the latest result is fetched.</string>
 
     <string name="title_pref_dns_hosts">DNS host mappings (format: domain:address,…)</string>
     <string name="summary_pref_dns_hosts">domain:address,…</string>
@@ -361,40 +342,6 @@
     <string name="title_root_lan_sharing">Share VPN with LAN / tethered devices (root users)</string>
     <string name="summary_root_lan_sharing">Route traffic from Wi-Fi hotspot and USB-tethered devices through the VPN.</string>
 
-    <string name="title_wl_search">Find stable profiles (whitelist check)</string>
-    <string name="title_wl_settings">Whitelist search</string>
-    <string name="title_pref_wl_tcping_timeout_ms">TCP ping timeout, ms (300–10000)</string>
-    <string name="title_pref_wl_download_size_mb">Test file size, MB (1–100)</string>
-    <string name="title_pref_wl_download_timeout_seconds">Download timeout, s (3–120)</string>
-    <string name="title_pref_wl_download_attempts">Download attempts (1–10)</string>
-    <string name="title_sort_by_speed_results">Sort by speed</string>
-    <string name="sub_decode_base64_to_text">Base64 to text</string>
-    <string name="sub_decode_base64_to_text_tip">Decode base64 subscription bodies into plain link lists on update</string>
-    <string name="sub_convert_custom_to_links">Custom configs to links</string>
-    <string name="sub_convert_custom_to_links_tip">Convert custom JSON profiles into regular links on update</string>
-    <string name="sub_keep_balancers_custom">Keep balancers as custom</string>
-    <string name="sub_keep_balancers_custom_tip">Configs with balancers stay as custom profiles to preserve routing and load balancing</string>
-    <string name="sub_auto_fetch_cert_sha256">Auto-fetch certificate fingerprint</string>
-    <string name="sub_auto_fetch_cert_sha256_tip">When updating or adding the subscription, profiles without a certificate get their fingerprint fetched automatically (only protocols that support it). A certificate that came with the subscription is never replaced. Runs before auto-allowInsecure.</string>
-    <string name="sub_auto_fetch_cert_via_profile">Fetch certificates via active profile</string>
-    <string name="sub_auto_fetch_cert_via_profile_tip">Automatic certificate fetch goes through the loopback proxy of the running profile (like subscription updates). Needed when direct TLS handshakes to foreign servers are reset. If no profile is running, certificates are not fetched.</string>
-    <string name="sub_auto_set_insecure_when_sha256_present">Auto set allowInsecure if SHA-256 present</string>
-    <string name="sub_auto_set_insecure_when_sha256_present_tip">When updating, if a config contains pinnedCA256, automatically skip TLS certificate verification (allowInsecure).</string>
-    <string name="asset_action_update_direct">Update directly</string>
-    <string name="asset_action_update_via_profile">Update via active profile</string>
-    <string name="asset_update_via_profile_active">Updating geo assets via the active profile…</string>
-    <string name="asset_update_via_profile_hint">Downloads are routed strictly through the running profile, exactly like a subscription update.</string>
-    <string name="sub_update_via_active_proxy">Update only via active proxy</string>
-    <string name="sub_update_via_active_proxy_tip">If enabled, updates will only work if a proxy profile is currently running. Traffic strictly goes through the proxy.</string>
-    <string name="toast_requires_active_proxy">An active proxy profile is required to perform this action.</string>
-    <string name="toast_requires_active_proxy_no_local_proxy">A profile is running, but its local proxy is not listening, so the request cannot be forced through it. Enable the local proxy in Settings, or use hev-tun / root mode where it is switched on automatically.</string>
-    <string name="acc_decrypt_link">Decode subscription link</string>
-    <string name="sub_link_decoded">Link decoded</string>
-    <string name="sub_link_already_plain">This is already a plain URL — nothing to decode</string>
-    <string name="sub_link_not_supported">This link is not a decodable subscription link</string>
-    <string name="sub_link_decrypt_failed">Failed to decode this link</string>
-    <string name="sub_link_no_url_inside">Decoded payload contains no HTTP(S) URL</string>
-
     <string name="title_logcat" translatable="false">Logcat</string>
     <string name="logcat_copy">Copy</string>
     <string name="logcat_clear">Clear</string>
@@ -403,9 +350,11 @@
     <string name="title_del_all_config">Delete configs</string>
     <string name="title_del_duplicate_config">Delete duplicate configs</string>
     <string name="title_del_invalid_config">Delete invalid configs</string>
-    <string name="title_del_zerospeed_config">Delete 0 kB/s configs</string>
     <string name="title_export_all">Export configs to clipboard</string>
     <string name="title_sub_setting">Subscriptions</string>
+    <string name="action_add_subscription">Add subscription</string>
+    <string name="action_share">Share</string>
+    <string name="action_update_subscriptions">Update subscriptions</string>
     <string name="sub_setting_remarks">Remarks</string>
     <string name="sub_setting_url">Optional URL</string>
     <string name="sub_setting_user_agent" translatable="false">User Agent</string>
@@ -421,8 +370,8 @@
     <string name="sub_setting_exit_proxy_tip">The selected proxy is added after every profile in this subscription as the exit link in the proxy chain for that profile.</string>
     <string name="toast_invalid_update_interval">Invalid update interval. Minimum is 15 minutes.</string>
     <string name="title_sub_update">Update subscription</string>
+    <string name="title_sub_update_more">Update subscription (More)</string>
     <string name="title_ping_all_server">Test TCP delays (TCPing)</string>
-    <string name="title_icmp_ping_all_server">Test ICMP delays</string>
     <string name="title_real_ping_all_server">Test real delays</string>
     <string name="title_user_asset_setting">Asset files</string>
     <string name="title_sort_by_test_results">Sort by test results</string>
@@ -495,6 +444,7 @@
     <string name="title_pref_fragment_interval">Fragment Interval (min-max)</string>
     <string name="title_pref_fragment_enabled">Enable Fragment</string>
     <string name="title_pref_fragment_maxsplit">Fragment Max Split</string>
+    <string name="title_pref_hysteria_port_hopping_interval">Port Hopping Interval (seconds or min-max)</string>
     <string name="title_observatory_settings">Observatory Settings</string>
     <string name="title_pref_observatory_least_ping_interval">leastPing Interval</string>
     <string name="title_pref_observatory_least_load_interval">leastLoad Interval</string>
@@ -610,6 +560,7 @@
     <string name="acc_stop">Stop service</string>
     <string name="acc_back">Back</string>
     <string name="acc_search">Search</string>
+    <string name="acc_invalid_field_value">Invalid value</string>
     <string name="acc_add">Add configuration</string>
     <string name="acc_more">More options</string>
     <string name="acc_selected_server">Selected</string>
@@ -632,7 +583,6 @@
     <string name="permission_camera">Camera</string>
     <string name="permission_notification">Notification</string>
     <string name="permission_local_network">Local network</string>
-    <string name="permission_storage">Storage</string>
     <string name="subscription_update_updating">Updating subscription: %1$s</string>
     <string name="subscription_update_progress">Testing %2$s: %1$s</string>
     <string name="tasker_blurb_start">Start %1$s</string>
@@ -644,6 +594,78 @@
     <string name="sub_info_traffic" translatable="false">%1$s / %2$s</string>
     <string name="sub_info_unlimited">Unlimited</string>
 
+    <string name="action_exit">Exit</string>
+    <string name="action_back">Back</string>
+    <string name="action_more">More</string>
+    <string name="action_clear">Clear</string>
+    <string name="connection_connected_tv">Connected</string>
+    <string name="menu_item_import_config_manually_hysteria">Add [Hysteria]</string>
+    <string name="server_lab_hy1_auth">auth (string token)</string>
+    <string name="server_lab_hy1_auth_hint">Hysteria v1 auth string; base64 form is decoded on import</string>
+    <string name="server_lab_hy1_protocol">protocol</string>
+    <string name="server_lab_hy1_obfs">obfs (obfuscation string)</string>
+    <string name="server_lab_hy1_peer_hint">peer = SNI of the TLS certificate (key peer in hysteria:// links)</string>
+    <string name="server_lab_hy1_recv_window_conn">recv-window-conn (bytes, optional)</string>
+    <string name="server_lab_hy1_recv_window">recv-window (bytes, optional)</string>
+    <string name="server_lab_hy1_disable_mtu">disable MTU discovery</string>
+    <string name="server_lab_hy1_lazy_start">lazy start (connect on first use)</string>
+    <string name="server_lab_hy1_bandwidth_required">Hysteria v1 requires upload and download bandwidth (mihomo rejects without them)</string>
+    <string name="server_lab_xhttp_extra_hint">Parsed and applied by the core as xhttp transport extra (xmux, xPaddingBytes, scStreamUpServerSecs and other keys)</string>
+    <string name="toast_invalid_xhttp_extra">Invalid XHTTP Extra JSON</string>
+    <string name="qr_segment_counter">QR %1$d of %2$d</string>
+    <string name="qr_scan_hint_multi">The link is long: scan the QR codes one by one in order — the app assembles them into the full link without loss</string>
+    <string name="qr_scan_progress">Segment %1$d of %2$d received — scan the next QR</string>
+    <string name="qr_scan_crc_failed">QR series could not be assembled: checksum mismatch. Rescan the codes of the same series</string>
+    <string name="toast_qr_create_failed">Failed to create QR code</string>
+    <string name="toast_qr_too_long_reason">QR code cannot be generated for this reason: the link is longer than the capacity of a single QR (%1$d bytes) and was split into %2$d segments — scan them in order, or use another export method (clipboard, file)</string>
+    <string name="server_lab_final_mask_hint">Parsed and applied by the core (Xray v26.11.9, streamSettings.finalmask). The noise field above edits only the udp noise part of this object</string>
+    <string name="toast_invalid_final_mask">Invalid finalMask JSON</string>
+    <string name="noise_preset_none">No noise</string>
+    <string name="noise_preset_amnezia">AmneziaWG: 4 junk packets 40-70</string>
+    <string name="noise_preset_quic">QUIC-like noise</string>
+    <string name="noise_preset_warp">WARP: hex + 8 random 23-911</string>
+    <string name="noise_preset_custom">Custom list (edited manually)</string>
+    <string name="server_lab_noise_preset">Noise preset (DPI protection)</string>
+    <string name="server_lab_noise_preset_hint">Optional. Fills the noise list below; applied before the WireGuard handshake</string>
+    <string name="server_lab_noises">Noise list (JSON array)</string>
+    <string name="server_lab_noises_hint">Optional: [{"rand":"23-911","delay":"1-3"}] or {"type":"hex|str|base64|exp","packet":"...","delay":"1-3"}</string>
+    <string name="server_lab_noises_placeholder">[{"rand":"23-911","delay":"1-3"}]</string>
+    <string name="title_wl_search">Find stable profiles (whitelist check)</string>
+    <string name="title_wl_settings">Whitelist search</string>
+    <string name="title_pref_wl_tcping_timeout_ms">TCP ping timeout, ms (300–10000)</string>
+    <string name="title_pref_wl_download_size_mb">Test file size, MB (1–100)</string>
+    <string name="title_pref_wl_download_timeout_seconds">Download timeout, s (3–120)</string>
+    <string name="title_pref_wl_download_attempts">Download attempts (1–10)</string>
+    <string name="title_sort_by_speed_results">Sort by speed</string>
+    <string name="sub_decode_base64_to_text">Base64 to text</string>
+    <string name="sub_decode_base64_to_text_tip">Decode base64 subscription bodies into plain link lists on update</string>
+    <string name="sub_convert_custom_to_links">Custom configs to links</string>
+    <string name="sub_convert_custom_to_links_tip">Convert custom JSON profiles into regular links on update</string>
+    <string name="sub_keep_balancers_custom">Keep balancers as custom</string>
+    <string name="sub_keep_balancers_custom_tip">Configs with balancers stay as custom profiles to preserve routing and load balancing</string>
+    <string name="sub_auto_fetch_cert_sha256">Auto-fetch certificate fingerprint</string>
+    <string name="sub_auto_fetch_cert_sha256_tip">When updating or adding the subscription, profiles without a certificate get their fingerprint fetched automatically (only protocols that support it). A certificate that came with the subscription is never replaced. Runs before auto-allowInsecure.</string>
+    <string name="sub_auto_fetch_cert_via_profile">Fetch certificates via active profile</string>
+    <string name="sub_auto_fetch_cert_via_profile_tip">Automatic certificate fetch goes through the loopback proxy of the running profile (like subscription updates). Needed when direct TLS handshakes to foreign servers are reset. If no profile is running, certificates are not fetched.</string>
+    <string name="sub_auto_set_insecure_when_sha256_present">Auto set allowInsecure if SHA-256 present</string>
+    <string name="sub_auto_set_insecure_when_sha256_present_tip">When updating, if a config contains pinnedCA256, automatically skip TLS certificate verification (allowInsecure).</string>
+    <string name="asset_action_update_direct">Update directly</string>
+    <string name="asset_action_update_via_profile">Update via active profile</string>
+    <string name="asset_update_via_profile_active">Updating geo assets via the active profile…</string>
+    <string name="asset_update_via_profile_hint">Downloads are routed strictly through the running profile, exactly like a subscription update.</string>
+    <string name="sub_update_via_active_proxy">Update only via active proxy</string>
+    <string name="sub_update_via_active_proxy_tip">If enabled, updates will only work if a proxy profile is currently running. Traffic strictly goes through the proxy.</string>
+    <string name="toast_requires_active_proxy">An active proxy profile is required to perform this action.</string>
+    <string name="toast_requires_active_proxy_no_local_proxy">A profile is running, but its local proxy is not listening, so the request cannot be forced through it. Enable the local proxy in Settings, or use hev-tun / root mode where it is switched on automatically.</string>
+    <string name="acc_decrypt_link">Decode subscription link</string>
+    <string name="sub_link_decoded">Link decoded</string>
+    <string name="sub_link_already_plain">This is already a plain URL — nothing to decode</string>
+    <string name="sub_link_not_supported">This link is not a decodable subscription link</string>
+    <string name="sub_link_decrypt_failed">Failed to decode this link</string>
+    <string name="sub_link_no_url_inside">Decoded payload contains no HTTP(S) URL</string>
+    <string name="title_del_zerospeed_config">Delete 0 kB/s configs</string>
+    <string name="title_icmp_ping_all_server">Test ICMP delays</string>
+    <string name="permission_storage">Storage</string>
     <string name="title_update_config_count_legacy">Update %d configs</string>
     <string name="title_add_amneziawg">Add AmneziaWG server</string>
     <string name="title_add_naive">Add NaiveProxy server</string>
@@ -704,8 +726,6 @@
     <string name="fptn_lab_token">Access token</string>
     <string name="fptn_lab_token_hint">FPTN access token (JWT) from your provider. It already contains the server list and your credentials, so no username/password is needed.</string>
     <string name="fptn_lab_sni_hint">Domain used to disguise the TLS handshake (SNI spoofing). Empty uses the client default.</string>
-
-    <!-- Встроенный загрузчик обновлений (util/updater) -->
     <string name="notification_channel_update_download">Update downloads</string>
     <string name="update_use_builtin_downloader_title">Download with built-in downloader</string>
     <string name="update_use_builtin_downloader_summary">Download the update inside the app (multi-threaded, resumable, checksum-verified) instead of opening a browser. When off, “Download” opens the link in a browser.</string>

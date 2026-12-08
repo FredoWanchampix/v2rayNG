@@ -123,6 +123,17 @@ object AppConfig {
      * текущие настройки.
      */
     const val PREF_CORE_PROXY_ENDPOINT = "pref_core_proxy_endpoint"
+    const val EXTRA_REFRESH_AFTER_IMPORT = "$ANG_PACKAGE.extra.REFRESH_AFTER_IMPORT"
+    const val MSG_SUB_UPDATE_FINISH = 82
+    const val PREF_DNS_PARALLEL_QUERY = "pref_dns_parallel_query"
+    const val PREF_DNS_SERVE_STALE = "pref_dns_serve_stale"
+    const val PREF_DNS_VALIDATE_REGION = "pref_dns_validate_region"
+    const val PREF_HYSTERIA_PORT_HOPPING_INTERVAL = "pref_hysteria_port_hopping_interval"
+    const val PREF_RUNTIME_SOCKS_PORT = "pref_runtime_socks_port"
+    const val ROOT_DNS_TETHER_UID = 1052   // AID_DNS_TETHER: netd forwards hotspot clients' DNS under this uid
+    const val ROOT_LAN_DNS_V6 = "2606:4700:4700::1111" // fallback IPv6 resolver for device DNS DNAT when no plain-IPv6 remote DNS is configured
+    const val XDRIVE_SERVICE_GOOGLE_DRIVE = "google-drive"
+
     const val PREF_GEO_FILES_SOURCES = "pref_geo_files_sources"
     const val PREF_USE_HEV_TUNNEL = "pref_use_hev_tunnel_v2"
     const val PREF_HEV_TUNNEL_LOGLEVEL = "pref_hev_tunnel_loglevel"
