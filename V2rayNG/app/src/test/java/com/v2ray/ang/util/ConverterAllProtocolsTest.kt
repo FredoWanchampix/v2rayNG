@@ -47,7 +47,7 @@ class ConverterAllProtocolsTest {
         // VmessFmtTest: кэш уровня выставляется напрямую через рефлексию.
         val field = com.v2ray.ang.util.LogUtil::class.java.getDeclaredField("cachedMinPriority")
         field.isAccessible = true
-        field.setInt(com.v2ray.ang.util.LogUtil, android.util.Log.VERBOSE)
+        field.setInt(com.v2ray.ang.util.LogUtil, Int.MAX_VALUE)
     }
 
     // vmess/ss-ссылки несут base64; android.util.Base64 на JVM замокан

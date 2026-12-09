@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
-import android.util.Log
 import org.junit.jupiter.api.Test
 
 /**
@@ -28,7 +27,7 @@ class WireguardFmtNoiseTest {
         // VmessFmtTest: кэш уровня выставляется напрямую через рефлексию.
         val field = com.v2ray.ang.util.LogUtil::class.java.getDeclaredField("cachedMinPriority")
         field.isAccessible = true
-        field.setInt(com.v2ray.ang.util.LogUtil, android.util.Log.VERBOSE)
+        field.setInt(com.v2ray.ang.util.LogUtil, Int.MAX_VALUE)
     }
 
     private val noiseArr = """[{"type":"hex","packet":"576172704e6f697365","delay":"1-3"},{"rand":"23-911","delay":"1-3"}]"""

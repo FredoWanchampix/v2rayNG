@@ -6,7 +6,6 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
-import android.util.Log
 import org.junit.jupiter.api.Test
 import org.mockito.MockedStatic
 import org.mockito.Mockito
@@ -22,7 +21,7 @@ class V2rayNFmtTest {
         // VmessFmtTest: кэш уровня выставляется напрямую через рефлексию.
         val field = com.v2ray.ang.util.LogUtil::class.java.getDeclaredField("cachedMinPriority")
         field.isAccessible = true
-        field.setInt(com.v2ray.ang.util.LogUtil, android.util.Log.VERBOSE)
+        field.setInt(com.v2ray.ang.util.LogUtil, Int.MAX_VALUE)
     }
     private lateinit var mockBase64: MockedStatic<Base64>
 

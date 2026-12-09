@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
-import android.util.Log
 import org.junit.jupiter.api.Test
 
 /**
@@ -26,7 +25,7 @@ class NoiseProfileUtilTest {
         // VmessFmtTest: кэш уровня выставляется напрямую через рефлексию.
         val field = com.v2ray.ang.util.LogUtil::class.java.getDeclaredField("cachedMinPriority")
         field.isAccessible = true
-        field.setInt(com.v2ray.ang.util.LogUtil, android.util.Log.VERBOSE)
+        field.setInt(com.v2ray.ang.util.LogUtil, Int.MAX_VALUE)
     }
 
     private val warpNoises = """[

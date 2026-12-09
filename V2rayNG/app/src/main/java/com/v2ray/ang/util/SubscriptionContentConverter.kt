@@ -353,7 +353,9 @@ object SubscriptionContentConverter {
             return emptyList()
         }
         if (proto0 == "tuic") {
-            logCustomKept(root, unsupportedProtocolReason("tuic")!!)
+            // Причина берётся через ?: — !! на null бросил бы NPE в конвертации.
+            logCustomKept(root, unsupportedProtocolReason("tuic")
+                ?: "TUIC: парсер ссылок в форке отключён, профиль остаётся кастомным")
             return emptyList()
         }
         // Явный protocol без outbounds и без server/server_port: называем причину.
