@@ -77,8 +77,8 @@ data class V2rayNShareItem(
         val KcpMtu: Int?,
     )
 
-    fun toProfileItem(): ProfileItem {
-        val configType = when (ConfigType) {
+    fun toProfileItem(): ProfileItem? {
+        val configType: EConfigType = when (ConfigType) {
             1 -> EConfigType.VMESS
             2 -> EConfigType.CUSTOM
             3 -> EConfigType.SHADOWSOCKS
@@ -91,7 +91,10 @@ data class V2rayNShareItem(
             10 -> EConfigType.HTTP
             101 -> EConfigType.POLICYGROUP
             102 -> EConfigType.PROXYCHAIN
-            else -> error("Unknown ConfigType: $ConfigType")
+            // Неизвестный тип из чужого экспорта - не повод ронять импорт:
+            // запись пропускается (V2rayNFmt.parse отбрасывает null), остальные
+            // профили подписки импортируются.
+            else -> return null
         }
         val network = if (configType == EConfigType.HYSTERIA2) "hysteria" else
             when (Network) {
@@ -166,6 +169,8 @@ data class V2rayNShareItem(
         // Шум DPI-защиты из Finalmask восстанавливаем в явное поле профиля,
         // чтобы редактор показал его сразу (обратная совместимость: поле
         // noisesJson новое, старые выгрузки несут только Finalmask).
+        // В unit-тестах LogUtil недоступен (MMKV/Log), а syncProfileFields при
+        // невалидном fm пишет через него: отказ не должен ронять импорт.
         runCatching {
             val (noises, fm) = NoiseProfileUtil.syncProfileFields(null, profile.finalMask)
             profile.noisesJson = noises
