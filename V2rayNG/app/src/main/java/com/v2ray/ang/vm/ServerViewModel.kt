@@ -10,6 +10,7 @@ import com.v2ray.ang.handler.CertificateFingerprintManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.ui.mobile.server.ServerUiState
 import com.v2ray.ang.util.JsonUtil
+import com.v2ray.ang.util.NoiseProfileUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,7 +63,13 @@ class ServerViewModel(application: Application) : BaseViewModel(application) {
             return false
         }
         if (!config.finalMask.isNullOrBlank() && JsonUtil.parseString(config.finalMask) == null) {
-            toast(R.string.server_lab_final_mask)
+            toast(R.string.toast_invalid_final_mask)
+            return false
+        }
+        // Шум DPI-защиты: битый явный список не сохраняем (иначе он затёр бы
+        // рабочую защиту), профиль без шума при этом остаётся рабочим (4jqnm).
+        if (!config.noisesJson.isNullOrBlank() && NoiseProfileUtil.normalizeNoises(config.noisesJson) == null) {
+            toast(R.string.server_lab_noises)
             return false
         }
         if (!config.xdriveExtra.isNullOrBlank() && JsonUtil.parseString(config.xdriveExtra) == null) {

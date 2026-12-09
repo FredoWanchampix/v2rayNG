@@ -10,6 +10,7 @@ import com.v2ray.ang.handler.SettingsChangeManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.ui.mobile.AppSelection
 import com.v2ray.ang.util.AppManagerUtil
+import com.v2ray.ang.util.ActiveProfileRoute
 import com.v2ray.ang.util.HttpUtil
 import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
@@ -178,20 +179,30 @@ class PerAppProxyViewModel(application: Application) : BaseViewModel(application
                 )
             }
             if (content.isNullOrEmpty()) {
-                val proxyUsername = SettingsManager.getSocksUsername()
-                val proxyPassword = SettingsManager.getSocksPassword()
-                val httpPort = SettingsManager.getHttpPort()
-                content = withContext(Dispatchers.IO) {
-                    HttpUtil.getUrlContent(
-                        UrlContentRequest(
-                            url = url,
-                            timeout = 5000,
-                            httpPort = httpPort,
-                            proxyUsername = proxyUsername,
-                            proxyPassword = proxyPassword
+                // Резервная попытка через активный профиль: адрес/порт/креды -
+                // из снимка РЕАЛЬНО запущенного ядра (ActiveProfileRoute), а не
+                // из настроек (динамический порт и смена настроек после старта).
+                // resolve() делает TCP-пробу, поэтому только на IO: на главном
+                // потоке Socket.connect бросает NetworkOnMainThreadException,
+                // которую проба трактует как «порт не слушает».
+                val route = withContext(Dispatchers.IO) { ActiveProfileRoute.resolve() }
+                content = if (route.mode == ActiveProfileRoute.Mode.LOCAL_HTTP_PROXY) {
+                    ActiveProfileRoute.log("Per-app proxy list download", route)
+                    withContext(Dispatchers.IO) {
+                        HttpUtil.getUrlContent(
+                            UrlContentRequest(
+                                url = url,
+                                timeout = 5000,
+                                httpHost = route.httpHost,
+                                httpPort = route.httpPort,
+                                proxyUsername = route.proxyUsername,
+                                proxyPassword = route.proxyPassword
+                            )
                         )
-                    )
-                } ?: ""
+                    } ?: ""
+                } else {
+                    ""
+                }
             }
             val success = applyProxyAppList(
                 content = content,

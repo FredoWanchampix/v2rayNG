@@ -224,6 +224,9 @@ abstract class BaseServerActivity : BaseComponentActivity() {
                     stringResource(R.string.server_lab_xhttp_extra),
                     state.xhttpExtra,
                     { state.xhttpExtra = it }
+                ,
+                    supportingText = stringResource(R.string.server_lab_xhttp_extra_hint),
+                    maxLines = 10
                 )
             }
             if (state.network == NetworkType.XDRIVE.type) {
@@ -260,7 +263,9 @@ abstract class BaseServerActivity : BaseComponentActivity() {
             FormTextField(
                 stringResource(R.string.server_lab_final_mask),
                 state.finalMask,
-                { state.finalMask = it }
+                { state.finalMask = it },
+                supportingText = stringResource(R.string.server_lab_final_mask_hint),
+                maxLines = 10
             )
             if (state.network == NetworkType.WS.type || state.network == NetworkType.XHTTP.type) {
                 FormDropdownField(
