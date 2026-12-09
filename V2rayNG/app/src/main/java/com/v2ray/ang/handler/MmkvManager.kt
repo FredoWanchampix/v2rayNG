@@ -231,22 +231,6 @@ object MmkvManager {
         }
     }
 
-    /**
-     * Decodes the server list for a given subscription.
-     * If subscriptionId is empty, returns ungrouped servers.
-     * Otherwise, returns servers from the specified subscription's serverList.
-     *
-     * @param subscriptionId The subscription ID.
-     * @return The list of server GUIDs.
-     */
-    fun decodeServerList(subscriptionId: String): MutableList<String> {
-        val json = mainStorage.decodeString(serverListKey(subscriptionId))
-        return if (json.isNullOrBlank()) {
-            mutableListOf()
-        } else {
-            JsonUtil.fromJsonSafe(json, Array<String>::class.java)?.toMutableList() ?: mutableListOf()
-        }
-    }
 
     /**
      * Decodes all server list (merged from all subscriptions including default subscription).
