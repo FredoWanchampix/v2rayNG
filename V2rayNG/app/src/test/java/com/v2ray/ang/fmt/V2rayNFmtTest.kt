@@ -6,6 +6,7 @@ import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
+import android.util.Log
 import org.junit.jupiter.api.Test
 import org.mockito.MockedStatic
 import org.mockito.Mockito
@@ -13,6 +14,16 @@ import org.mockito.Mockito.mockStatic
 import java.util.Base64 as JavaBase64
 
 class V2rayNFmtTest {
+
+    @BeforeEach
+    fun setUpLogUtil() {
+        // LogUtil читает уровень из MMKV, а в JVM-тестах MMKV не инициализирован:
+        // любой LogUtil.* бросил бы IllegalStateException. Тот же приём, что в
+        // VmessFmtTest: кэш уровня выставляется напрямую через рефлексию.
+        val field = com.v2ray.ang.util.LogUtil::class.java.getDeclaredField("cachedMinPriority")
+        field.isAccessible = true
+        field.setInt(com.v2ray.ang.util.LogUtil, android.util.Log.VERBOSE)
+    }
     private lateinit var mockBase64: MockedStatic<Base64>
 
     @BeforeEach
