@@ -498,16 +498,17 @@ private fun ServerListItem(
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(
-                    row.typeDescription,
-                    modifier = Modifier.weight(1f, fill = false),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colorConfigType,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+            // Каждое значение - своей строкой: тип, пинг, скорость. В одной
+            // строке они не помещались и обрезались (в форке до слияния это
+            // были отдельные строки).
+            Text(
+                row.typeDescription,
+                style = MaterialTheme.typography.bodySmall,
+                color = colorConfigType,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (testResult.isNotEmpty()) {
                 Text(
                     testResult,
                     style = MaterialTheme.typography.bodySmall,
@@ -516,9 +517,6 @@ private fun ServerListItem(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            // Скорость - ОТДЕЛЬНОЙ строкой под пингом: в одну строку с типом и
-            // задержкой она не помещается и обрезалась (как и раньше в форке,
-            // где скорость и пинг были отдельными строками).
             if (row.testSpeedPresent) {
                 val speedText = formatTestSpeed(maxOf(0L, row.testSpeedBytesPerSec))
                 val speedColor = when {
