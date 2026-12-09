@@ -15,7 +15,7 @@ class ServerGroupUiStateTest {
     private val profile = ProfileItem(configType = EConfigType.VLESS)
     private val initial = ServerGroupUiState(
         servers = listOf("a", "b", "c").map { ServersCache(it, profile) },
-        rows = listOf("a", "b", "c").map { ServerRowUiModel(it, profile, "", "", "", 0, "") }
+        rows = listOf("a", "b", "c").map { ServerRowUiModel(guid = it, profile = profile, remarks = "", statistics = "", typeDescription = "", testDelayMillis = 0, subscriptionBadge = "") }
     )
 
     @Test

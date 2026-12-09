@@ -248,7 +248,7 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
                 onProgress?.invoke(item.remarks)
                 // Строго через профиль: при ненулевом порте прямого отката нет
                 // (приложение исключено из своего туннеля, прямой запрос обошёл бы профиль).
-                val portsToTry = if (httpPort == 0) listOf(0) else listOf(httpPort)
+                val portsToTry = geoPortsToTry(httpPort)
                 if (portsToTry.any { tryDownload(item, extDir, httpHost, it, proxyUsername, proxyPassword) }) {
                     successCount++
                 } else {
@@ -315,3 +315,19 @@ class UserAssetViewModel(application: Application) : BaseViewModel(application) 
 
 internal fun isLocalAssetFileName(name: String): Boolean =
     name.isNotBlank() && name != "." && name != ".." && name.none { it == '/' || it == '\\' || it == '\u0000' }
+
+/**
+ * Порты для попытки скачивания geo-файла.
+ *
+ * httpPort == 0 -> прямой режим (пользователь НЕ требовал «через профиль»):
+ * единственная попытка напрямую.
+ * httpPort != 0 -> режим «строго через активный профиль»: пробуем ТОЛЬКО loopback
+ * HTTP-прокси и НИКОГДА не откатываемся на direct. Прежнее поведение
+ * `listOf(httpPort, 0)` при сбое прокси молча уходило напрямую, а приложение
+ * исключено из собственного туннеля (addDisallowedApplication / --uid-owner
+ * RETURN), поэтому такой запрос обошёл бы профиль.
+ *
+ * Чистая функция - покрыта unit-тестом без сети и файловой системы.
+ */
+internal fun geoPortsToTry(httpPort: Int): List<Int> =
+    if (httpPort == 0) listOf(0) else listOf(httpPort)

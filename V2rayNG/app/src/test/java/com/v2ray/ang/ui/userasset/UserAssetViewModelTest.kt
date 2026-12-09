@@ -85,7 +85,7 @@ class UserAssetViewModelTest {
             val progressItems = mutableListOf<String>()
             val downloadingStates = mutableListOf<String?>()
             runBlocking {
-                viewModel.downloadGeoFiles(dir, 0) { remarks ->
+                viewModel.downloadGeoFiles(dir, httpPort = 0) { remarks ->
                     progressItems.add(remarks)
                     downloadingStates.add(viewModel.uiState.value.downloadingItem)
                 }
