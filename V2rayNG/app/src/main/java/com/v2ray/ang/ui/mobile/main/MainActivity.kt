@@ -9,6 +9,13 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import androidx.lifecycle.lifecycleScope
+import com.v2ray.ang.extension.toastError
+import com.v2ray.ang.extension.toastSuccess
+import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.R
 import com.v2ray.ang.core.LauncherManager
@@ -137,7 +144,35 @@ open class MainActivity : HelperBaseComponentActivity() {
 
             is MainAction.SelectServer -> setSelectServer(action.guid)
             is MainAction.EditServer -> editServer(action.guid, action.profile)
+            // Обмен из строки списка: в форке эти Actions обрабатывала Activity,
+            // а не ViewModel (clipboard - это полномочия Activity).
+            MainAction.ImportClipboard -> importClipboard()
+            is MainAction.ShareClipboard -> shareToClipboard(action.guid)
+            is MainAction.ShareFullContent -> shareFullContentAsync(action.guid)
             else -> mainViewModel.onAction(action)
+        }
+    }
+
+    /** Вставить конфиг из буфера обмена. */
+    private fun importClipboard() {
+        try {
+            val text = Utils.getClipboard(this)
+            mainViewModel.onAction(MainAction.ImportBatchConfig(text))
+        } catch (e: Exception) {
+            LogUtil.e(AppConfig.TAG, "Failed to import config from clipboard", e)
+        }
+    }
+
+    private fun shareToClipboard(guid: String): Boolean =
+        AngConfigManager.share2Clipboard(this, guid) == 0
+
+    private fun shareFullContentAsync(guid: String) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            val result = AngConfigManager.shareFullContent2Clipboard(this@MainActivity, guid)
+            withContext(Dispatchers.Main) {
+                if (result == 0) toastSuccess(R.string.toast_success)
+                else toastError(R.string.toast_failure)
+            }
         }
     }
 
