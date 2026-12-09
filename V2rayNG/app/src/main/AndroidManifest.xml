@@ -49,13 +49,13 @@
         android:maxSdkVersion="28" />
 
     <application
+        android:requestLegacyExternalStorage="true"
         android:name=".AngApplication"
         android:allowBackup="true"
         android:banner="@mipmap/ic_banner"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:networkSecurityConfig="@xml/network_security_config"
-        android:requestLegacyExternalStorage="true"
         android:supportsRtl="true"
         android:theme="@style/AppThemeDayNight.NoActionBar"
         android:usesCleartextTraffic="true">
@@ -70,14 +70,12 @@
         </service>
 
         <activity
-            android:name=".ui.main.MainActivity"
+            android:name=".ui.mobile.main.MainActivity"
             android:exported="true"
             android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
-
                 <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
@@ -88,116 +86,116 @@
                 android:resource="@xml/shortcuts" />
         </activity>
         <activity
-            android:name=".ui.server.ServerVmessActivity"
+            android:name=".ui.tv.main.TvMainActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".ui.mobile.server.ServerVmessActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
-            android:name=".ui.server.ServerVlessActivity"
+            android:name=".ui.mobile.server.ServerVlessActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
-            android:name=".ui.server.ServerShadowsocksActivity"
+            android:name=".ui.mobile.server.ServerShadowsocksActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
-            android:name=".ui.server.ServerSocksActivity"
+            android:name=".ui.mobile.server.ServerSocksActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
-            android:name=".ui.server.ServerHttpActivity"
+            android:name=".ui.mobile.server.ServerHttpActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
-            android:name=".ui.server.ServerTrojanActivity"
+            android:name=".ui.mobile.server.ServerTrojanActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
-            android:name=".ui.server.ServerWireguardActivity"
+            android:name=".ui.mobile.server.ServerWireguardActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
-            android:name=".ui.server.ServerAmneziaActivity"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:name=".ui.mobile.server.ServerHysteria2Activity"
             android:exported="false"
-            android:label="@string/title_add_amneziawg"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerMasqueActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerCustomConfigActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerGroupActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerProxyChainActivity"
+            android:exported="false"
+            android:windowSoftInputMode="stateUnchanged|adjustResize" />
+        <activity
+            android:name=".ui.mobile.SettingsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ui.tv.settings.TvSettingsActivity"
+            android:exported="false"
             android:windowSoftInputMode="adjustResize" />
         <activity
-            android:name=".ui.server.ServerNaiveActivity"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
-            android:exported="false"
-            android:label="@string/title_add_naive"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.server.ServerOpenconnectActivity"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
-            android:exported="false"
-            android:label="@string/title_add_openconnect"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.server.ServerFptnActivity"
-            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
-            android:exported="false"
-            android:label="@string/title_add_fptn"
-            android:windowSoftInputMode="adjustResize" />
-        <activity
-            android:name=".ui.server.ServerHysteria2Activity"
-            android:exported="false"
-            android:windowSoftInputMode="stateUnchanged|adjustResize" />
-        <activity
-            android:name=".ui.server.ServerHysteriaActivity"
-            android:exported="false"
-            android:windowSoftInputMode="stateUnchanged|adjustResize" />
-        <activity
-            android:name=".ui.server.ServerMasqueActivity"
-            android:exported="false"
-            android:windowSoftInputMode="stateUnchanged|adjustResize" />
-        <activity
-            android:name=".ui.server.ServerCustomConfigActivity"
-            android:exported="false"
-            android:windowSoftInputMode="stateUnchanged|adjustResize" />
-        <activity
-            android:name=".ui.server.ServerGroupActivity"
-            android:exported="false"
-            android:windowSoftInputMode="stateUnchanged|adjustResize" />
-        <activity
-            android:name=".ui.server.ServerProxyChainActivity"
-            android:exported="false"
-            android:windowSoftInputMode="stateUnchanged|adjustResize" />
-        <activity
-            android:name=".ui.settings.SettingsActivity"
+            android:name=".ui.mobile.PerAppProxyActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.perappproxy.PerAppProxyActivity"
+            android:name=".ui.mobile.AppPickerActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.apppicker.AppPickerActivity"
+            android:name=".ui.mobile.ScannerActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.ScannerActivity"
+            android:name=".ui.mobile.LogcatActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.logcat.LogcatActivity"
+            android:name=".ui.mobile.RoutingSettingActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.routing.RoutingSettingActivity"
-            android:exported="false" />
-        <activity
-            android:name=".ui.routing.RoutingEditActivity"
+            android:name=".ui.mobile.RoutingEditActivity"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
-            android:name=".ui.subscription.SubSettingActivity"
+            android:name=".ui.mobile.SubSettingActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.userasset.UserAssetActivity"
+            android:name=".ui.tv.subscription.TvSubSettingActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.userasset.UserAssetUrlActivity"
+            android:name=".ui.tv.subscription.TvSubEditActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".ui.mobile.UserAssetActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.assets.TvUserAssetActivity"
+            android:exported="false" />
+        <activity
+            android:name=".ui.tv.assets.TvUserAssetUrlActivity"
+            android:windowSoftInputMode="stateUnchanged|adjustResize"
+            android:exported="false" />
+        <activity
+            android:name=".ui.mobile.UserAssetUrlActivity"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
 
         <activity
-            android:name=".ui.subscription.SubEditActivity"
+            android:name=".ui.mobile.SubEditActivity"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="false" />
         <activity
@@ -242,13 +240,13 @@
             </intent-filter>
         </activity>
         <activity
-            android:name=".ui.checkupdate.CheckUpdateActivity"
+            android:name=".ui.mobile.CheckUpdateActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.backup.BackupActivity"
+            android:name=".ui.mobile.BackupActivity"
             android:exported="false" />
         <activity
-            android:name=".ui.AboutActivity"
+            android:name=".ui.mobile.AboutActivity"
             android:exported="false" />
         <activity
             android:name=".ui.TranslatorsActivity"
@@ -314,20 +312,6 @@
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="test" />
-        </service>
-
-        <!-- Встроенный загрузчик обновлений: foreground-сервис в :tasks
-             (тот же паттерн, что SubscriptionUpdateService). specialUse уже
-             разрешён FOREGROUND_SERVICE_SPECIAL_USE; подтип — загрузка APK
-             обновления самого клиента. -->
-        <service
-            android:name=".service.UpdateDownloadService"
-            android:exported="false"
-            android:foregroundServiceType="specialUse"
-            android:process=":tasks">
-            <property
-                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="download" />
         </service>
 
         <receiver
@@ -417,6 +401,71 @@
                 android:resource="@xml/cache_paths" />
         </provider>
 
+    <!-- Встроенный загрузчик обновлений пишет part-файлы и APK в публичный
+         каталог Download/<app_name>. На Android 11+ (API 30+) File API пишет
+         в Download без разрешений; на API 29 спасает requestLegacyExternalStorage;
+         на API 24-28 нужно классическое разрешение записи. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <application
+        android:name=".AngApplication"
+        android:allowBackup="true"
+        android:banner="@mipmap/ic_banner"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:requestLegacyExternalStorage="true"
+        android:supportsRtl="true"
+        android:theme="@style/AppThemeDayNight.NoActionBar"
+        android:usesCleartextTraffic="true">
+
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+        <!-- Встроенный загрузчик обновлений пишет part-файлы и APK в публичный
+         каталог Download/<app_name>. На Android 11+ (API 30+) File API пишет
+         в Download без разрешений; на API 29 спасает requestLegacyExternalStorage;
+         на API 24-28 нужно классическое разрешение записи. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <application
+        android:name=".AngApplication"
+        android:allowBackup="true"
+        android:banner="@mipmap/ic_banner"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
+        android:requestLegacyExternalStorage="true"
+        android:supportsRtl="true"
+        android:theme="@style/AppThemeDayNight.NoActionBar"
+        android:usesCleartextTraffic="true">
+
+        <service
+            android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"
+            android:enabled="false"
+            android:exported="false">
+            <meta-data
+                android:name="autoStoreLocales"
+                android:value="true" />
+        </service>
+            <service
+            android:name=".service.UpdateDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:process=":tasks">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="download" />
+        </service>
     </application>
 
 </manifest>
