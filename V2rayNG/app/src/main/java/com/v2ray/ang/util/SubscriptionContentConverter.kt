@@ -21,7 +21,9 @@ object SubscriptionContentConverter {
 
     fun convert(content: String, decodeBase64: Boolean, customToLinks: Boolean, keepBalancers: Boolean = false): String {
         // We don't early return here anymore so we can always compact JSONs.
-        LogUtil.i("SubConverter", "v2 convert: b64=$decodeBase64 links=$customToLinks balancers=$keepBalancers")
+        // Лог через runCatching: в unit-тестах LogUtil недоступен (MMKV/Log),
+        // а конвертация обязана работать в любом контексте.
+        runCatchingVoid { LogUtil.i("SubConverter", "v2 convert: b64=$decodeBase64 links=$customToLinks balancers=$keepBalancers") }
         return walk(content, decodeBase64, customToLinks, keepBalancers)
     }
 
@@ -303,7 +305,7 @@ object SubscriptionContentConverter {
             // вызов ронял бы конвертацию подписки в тестах. На устройстве
             // исключение невозможно, но защита делает функцию безопасной в
             // любом контексте. Диагностика не должна ломать обновление.
-                runCatching {
+                runCatchingVoid {
                     LogUtil.w(
                         "SubConverter",
                         "конфиг '${root.optString("remarks", root.optString("tag", "?"))}' оставлен кастомным: $reason",
@@ -353,7 +355,9 @@ object SubscriptionContentConverter {
             return emptyList()
         }
         if (proto0 == "tuic") {
-            logCustomKept(root, unsupportedProtocolReason("tuic")!!)
+            // Причина берётся через ?: — !! на null бросил бы NPE в конвертации.
+            logCustomKept(root, unsupportedProtocolReason("tuic")
+                ?: "TUIC: парсер ссылок в форке отключён, профиль остаётся кастомным")
             return emptyList()
         }
         // Явный protocol без outbounds и без server/server_port: называем причину.
@@ -556,7 +560,7 @@ object SubscriptionContentConverter {
 
     /** Лог причины с защитой от неинициализированного MMKV в unit-тестах. */
     private fun logCustomKept(root: JSONObject, reason: String) {
-        runCatching {
+        runCatchingVoid {
             LogUtil.w(
                 "SubConverter",
                 "конфиг '${root.optString("remarks", root.optString("tag", "?"))}' оставлен кастомным: $reason",
@@ -898,7 +902,7 @@ object SubscriptionContentConverter {
         if (secret.isEmpty()) return null
         val peers = st.optJSONArray("peers")
         if (peers == null || peers.length() != 1) {
-            LogUtil.w("SubConverter", "wireguard: peers != 1, оставлен кастомным")
+            runCatchingVoid { LogUtil.w("SubConverter", "wireguard: peers != 1, оставлен кастомным") }
             return null
         }
         val peer = peers.getJSONObject(0)
@@ -909,7 +913,7 @@ object SubscriptionContentConverter {
         if (allowed != null) {
             val set = (0 until allowed.length()).map { allowed.optString(it) }.toSet()
             if (set != setOf("0.0.0.0/0", "::/0")) {
-                LogUtil.w("SubConverter", "wireguard: нестандартный allowedIPs, оставлен кастомным")
+                runCatchingVoid { LogUtil.w("SubConverter", "wireguard: нестандартный allowedIPs, оставлен кастомным") }
                 return null
             }
         }
@@ -2122,4 +2126,15 @@ object SubscriptionContentConverter {
         null
     }
     //endregion
+
+    /**
+     * runCatching с ЯВНО отброшенным результатом: намеренное игнорирование
+     * ошибки (диагностический лог не должен влиять на конвертацию).
+     * Kotlin 2.5 предупреждает о неиспользованном результате голого
+     * runCatching, поэтому отбрасывание выражения делается явно.
+     */
+    private fun runCatchingVoid(block: () -> Unit) {
+        val result = runCatching(block)
+        result.exceptionOrNull()
+    }
 }

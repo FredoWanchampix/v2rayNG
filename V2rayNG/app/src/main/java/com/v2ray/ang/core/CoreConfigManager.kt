@@ -27,8 +27,8 @@ import com.v2ray.ang.util.Utils
 object CoreConfigManager {
     /**
      * Тег служебного HTTP-inbound для получения отпечатка сертификата через
-     * профиль. Его трафик уходит в proxy раньше пользовательских правил, а
-     * сниффинг на нём выключен (см. configureInbounds).
+     * профиль: его трафик уходит в proxy раньше пользовательских правил, а
+     * сниффинг на нём выключен.
      */
     const val CERT_FETCH_INBOUND_TAG = "cert-fetch"
 
@@ -246,9 +246,10 @@ object CoreConfigManager {
             )
         }
 
+        // User routing rules (policyGroupBalancerTags rewrites TAG_PROXY→balancer when main is POLICYGROUP).
         // Правило служебного inbound ставится ПЕРВЫМ, до пользовательских правил:
         // запрос получения отпечатка обязан идти в proxy, какие бы гео/доменные
-        // правила ни были заданы (см. комментарий в configureInbounds).
+        // правила ни были заданы.
         if (v2rayConfig.inbounds.any { it.tag == CERT_FETCH_INBOUND_TAG }) {
             v2rayConfig.routing.rules.add(
                 0,
@@ -258,8 +259,6 @@ object CoreConfigManager {
                 )
             )
         }
-
-        // User routing rules (policyGroupBalancerTags rewrites TAG_PROXY→balancer when main is POLICYGROUP).
         configureRouting(configContext, v2rayConfig, policyGroupBalancerTags)
         configureFakeDns(v2rayConfig)
         configureDns(configContext, v2rayConfig, policyGroupBalancerTags)
@@ -628,18 +627,11 @@ object CoreConfigManager {
         inbound2.settings?.udp = null
         v2rayConfig.inbounds.add(inbound2)
 
-        // Служебный inbound ТОЛЬКО для получения отпечатков сертификата через профиль.
-        //
-        // Зачем отдельный inbound (вещдок лога 05.12.2026): CONNECT-запрос шёл на
-        // обычный HTTP-inbound, ядро сниффило SNI целевого сервера и применяло к
-        // нему ПОЛЬЗОВАТЕЛЬСКИЕ правила маршрутизации. Например
-        // «sniffed domain: river-9-pitix-d3105.rtbcdn.ru» -> «taking detour [block]»,
-        // и запрос на 51.250.89.113:443 умирал ДО TLS. Это же касалось любого
-        // домена, попавшего в direct/block-правила.
-        //
-        // Здесь сниффинг ВЫКЛЮЧЕН: ядро не узнаёт домен и не может применить к нему
-        // гео/доменные правила. Порт выделенный и случайный (loopback), поэтому
-        // обычный трафик приложения его не использует.
+        // Служебный inbound ТОЛЬКО для получения отпечатка через профиль.
+        // Вещдок 05.12.2026: CONNECT шёл на обычный HTTP-inbound, ядро сниффило
+        // SNI и применяло пользовательские правила ("sniffed domain: ... ->
+        // taking detour [block]"), запрос умирал до TLS. Здесь сниффинг ВЫКЛЮЧЕН,
+        // порт выделенный loopback-порт, обычный трафик его не использует.
         val certFetchInbound = JsonUtil.fromJson(JsonUtil.toJson(inbound1), V2rayConfig.InboundBean::class.java)
             ?: error("Failed to clone inbound template for cert fetch")
         certFetchInbound.tag = CERT_FETCH_INBOUND_TAG
@@ -653,8 +645,7 @@ object CoreConfigManager {
         v2rayConfig.inbounds.add(certFetchInbound)
 
         if (!enableLocalProxy) {
-            // cert-fetch живёт независимо от пользовательского свитча локального
-            // прокси: он служебный и нужен только получению отпечатка.
+            // cert-fetch живёт независимо от свитча локального прокси: он служебный.
             v2rayConfig.inbounds.removeIf {
                 (it.protocol == "socks" || it.protocol == "http") && it.tag != CERT_FETCH_INBOUND_TAG
             }
@@ -785,10 +776,15 @@ object CoreConfigManager {
      * proxy instead of leaking to (or being mis-resolved by) the local network resolver.
      * Independent of the local-DNS toggle, which is not exposed for root mode.
      */
-    private fun configureRootModeDns(v2rayConfig: V2rayConfig) {
-        if (!SettingsManager.isRootMode()) return
+    internal fun configureRootModeDns(
+        v2rayConfig: V2rayConfig,
+        rootMode: Boolean = SettingsManager.isRootMode(),
+    ) {
+        if (!rootMode) return
 
-        if (v2rayConfig.routing.rules.none { it.outboundTag == "dns-out" && it.port == "53" }) {
+        if (v2rayConfig.routing.rules.none {
+                it.outboundTag == "dns-out" && it.port == "53" && it.inboundTag?.contains("socks") == true
+            }) {
             v2rayConfig.routing.rules.add(
                 0,
                 V2rayConfig.RoutingBean.RulesBean(

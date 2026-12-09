@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
@@ -16,6 +17,16 @@ import org.junit.jupiter.api.Test
  * без потери прочих масок и инвариант «весь контекст» при round-trip.
  */
 class NoiseProfileUtilTest {
+
+    @BeforeEach
+    fun setUpLogUtil() {
+        // LogUtil читает уровень из MMKV, а в JVM-тестах MMKV не инициализирован:
+        // любой LogUtil.* бросил бы IllegalStateException. Тот же приём, что в
+        // VmessFmtTest: кэш уровня выставляется напрямую через рефлексию.
+        val field = com.v2ray.ang.util.LogUtil::class.java.getDeclaredField("cachedMinPriority")
+        field.isAccessible = true
+        field.setInt(com.v2ray.ang.util.LogUtil, Int.MAX_VALUE)
+    }
 
     private val warpNoises = """[
         {"type":"hex","packet":"576172704e6f697365","delay":"1-3"},

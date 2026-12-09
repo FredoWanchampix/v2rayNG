@@ -766,4 +766,25 @@
     <string name="server_lab_session_resumption_on">включено</string>
     <string name="server_lab_session_resumption_off">выключено</string>
     <string name="server_lab_alpn_hy2_fixed">Hysteria2 всегда использует ALPN h3 (QUIC); это значение задаёт ядро, оно неизменяемо.</string>
+    <string name="acc_invalid_field_value">Некорректное значение</string>
+    <string name="action_add_subscription">Добавить подписку</string>
+    <string name="action_back">Назад</string>
+    <string name="action_clear">Очистить</string>
+    <string name="action_exit">Выход</string>
+    <string name="action_more">Ещё</string>
+    <string name="action_share">Поделиться</string>
+    <string name="action_update_subscriptions">Обновить подписки</string>
+    <string name="connection_connected_tv">Подключено</string>
+    <string name="server_lab_xdrive_extra">Доп. сырой JSON xdrive, формат: { XDriveObject } (s3, template, xmux…)</string>
+    <string name="server_lab_xdrive_remote_folder">Удалённая папка xdrive</string>
+    <string name="server_lab_xdrive_secrets">Секреты xdrive через запятую (Google Drive: ClientID,ClientSecret,RefreshToken; S3: AccessKey,SecretKey[,SessionToken])</string>
+    <string name="server_lab_xdrive_service">Сервис xdrive</string>
+    <string name="summary_dns_parallel_query">Опрашивать несколько DNS-серверов параллельно и брать самый быстрый ответ.</string>
+    <string name="summary_dns_serve_stale">Сокращает ожидание DNS: пока загружается свежий ответ, используется устаревший.</string>
+    <string name="summary_pref_dns_validate_region">Проверять регион результатов локального DNS и при несовпадении переходить на удалённый DNS.</string>
+    <string name="title_dns_parallel_query">Параллельный DNS-запрос</string>
+    <string name="title_dns_serve_stale">Отдавать устаревший DNS</string>
+    <string name="title_pref_dns_validate_region">Проверять регион</string>
+    <string name="title_pref_hysteria_port_hopping_interval">Интервал смены портов (секунды или мин-макс)</string>
+    <string name="title_sub_update_more">Обновить подписку (Ещё)</string>
 </resources>

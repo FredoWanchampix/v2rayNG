@@ -40,6 +40,16 @@ import java.util.Base64 as JavaBase64
  */
 class ConverterAllProtocolsTest {
 
+    @BeforeEach
+    fun setUpLogUtil() {
+        // LogUtil читает уровень из MMKV, а в JVM-тестах MMKV не инициализирован:
+        // любой LogUtil.* бросил бы IllegalStateException. Тот же приём, что в
+        // VmessFmtTest: кэш уровня выставляется напрямую через рефлексию.
+        val field = com.v2ray.ang.util.LogUtil::class.java.getDeclaredField("cachedMinPriority")
+        field.isAccessible = true
+        field.setInt(com.v2ray.ang.util.LogUtil, Int.MAX_VALUE)
+    }
+
     // vmess/ss-ссылки несут base64; android.util.Base64 на JVM замокан
     // (образец — ShadowsocksFmtTest). Log замокан, чтобы не тянуть MMKV.
     private lateinit var mockBase64: MockedStatic<Base64>

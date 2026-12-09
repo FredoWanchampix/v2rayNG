@@ -12,36 +12,61 @@ import com.v2ray.ang.handler.NotificationManager
 import com.v2ray.ang.core.FptnRootRunner
 import com.v2ray.ang.root.RootProxyManager
 import com.v2ray.ang.util.LogUtil
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.ref.SoftReference
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Foreground service for the root (system-wide) run modes. Unlike [CoreVpnService] it
  * does not use Android VpnService — traffic is routed by iptables instead
  * (see [RootProxyManager]).
  *
- * The in-process core is started first (so its listener is up and the foreground
- * notification is posted promptly), then the root routing rules are installed off the
- * main thread. On teardown the rules are removed before the core stops.
+ * The foreground notification is posted on the main thread first, then the in-process core
+ * and root routing rules are started sequentially off the main thread. On teardown the rules
+ * are removed before the core stops.
  */
 class CoreRootService : Service(), ServiceControl {
 
-    private var setupJob: Job? = null
-
-    /**
-     * Сервис уничтожен. Защита в глубину от гонки «колбэк старта после
-     * onDestroy»: [CoreServiceManager] повторно сверяет поколение запуска уже
-     * на главном потоке, но флаг делает поведение локальным и очевидным —
-     * без него установка iptables/tun на остановленное ядро дала бы чёрную
-     * дыру трафика до следующего start/stop.
-     */
-    @Volatile
-    private var destroyed = false
+    private val lifecycle = RootServiceLifecycle(
+        ensureForeground = { NotificationManager.ensureForeground() },
+        isCoreRunning = { CoreServiceManager.isRunning() },
+        // Асинхронный старт ядра (DNS-резолв, сайдкар, нативный старт - не на main).
+        // FPTN-профиль сам владеет маршрутизацией устройства: root-tun поверх него
+        // ставить нельзя, поэтому ветка FPTN живёт в колбэке, а не в startRootProxy.
+        startCoreLoop = {
+            CoreServiceManager.startCoreLoopAsync(null) { started ->
+                if (!started) {
+                    LogUtil.e(AppConfig.TAG, "StartCore-Root: core failed to start")
+                    stopSelf()
+                    return@startCoreLoopAsync
+                }
+                if (FptnRootRunner.active) {
+                    LogUtil.i(AppConfig.TAG, "StartCore-Root: профиль FPTN сам управляет маршрутизацией, root-tun не устанавливается")
+                    return@startCoreLoopAsync
+                }
+                CoroutineScope(Dispatchers.IO).launch {
+                    if (!RootProxyManager.start(this@CoreRootService)) {
+                        LogUtil.e(AppConfig.TAG, "StartCore-Root: failed to start root mode, stopping")
+                        stopSelf()
+                    }
+                }
+            }
+        },
+        startRootProxy = { true }, // маршрутизация ставится после подъёма ядра (колбэк выше)
+        stopRootProxy = { RootProxyManager.stop(this) },
+        stopCoreLoop = { CoreServiceManager.stopCoreLoop() },
+        stopSelf = { stopSelf() },
+    )
 
     override fun onCreate() {
         super.onCreate()
@@ -50,91 +75,12 @@ class CoreRootService : Service(), ServiceControl {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        NotificationManager.ensureForeground()
-        LogUtil.i(AppConfig.TAG, "StartCore-Root: command received")
-
-        if (CoreServiceManager.isRunning()) {
-            LogUtil.i(AppConfig.TAG, "StartCore-Root: Core is already running")
-            return START_STICKY
-        }
-
-        // Запуск ядра АСИНХРОННЫЙ (см. KDoc CoreServiceManager.startCoreLoopAsync):
-        // внутри — DNS-резолв домена, подъём сайдкар-движка и нативный старт
-        // ядра; всё это блокирующе и запрещено на главном потоке (StrictMode →
-        // NetworkOnMainThreadException, вещдок 20.11.2026). Foreground поднят
-        // выше, поэтому ожидание безопасно для FGS-контракта.
-        //
-        // ПОРЯДОК СОХРАНЁН: root-маршрутизация ставится ПОСЛЕ того, как ядро
-        // реально поднято (в колбэке), иначе iptables направили бы трафик в ещё
-        // не слушающий SOCKS-порт. Ветвление на FPTN тоже переехало в колбэк:
-        // FptnRootRunner.active до завершения старта ещё не определён.
-        //
-        // START_STICKY возвращается ДО результата намеренно: провал старта
-        // обрабатывается в колбэке (сервис останавливает сам себя и гасит
-        // уведомление), иначе пользователь видел бы «подключено» при мёртвом
-        // профиле.
-        val scheduled = CoreServiceManager.startCoreLoopAsync(null) { started ->
-            if (destroyed) {
-                LogUtil.w(AppConfig.TAG, "StartCore-Root: сервис уничтожен во время старта — маршрутизация не устанавливается")
-                return@startCoreLoopAsync
-            }
-            if (!started) {
-                LogUtil.e(AppConfig.TAG, "StartCore-Root: core failed to start")
-                stopService()
-                return@startCoreLoopAsync
-            }
-
-            // Профиль FPTN сам владеет системной маршрутизацией: fptn-client
-            // поднимает собственный TUN (fptn0) и устанавливает маршруты
-            // устройства. Устанавливать поверх этого наш root-tun
-            // (utun7788 + hev-socks5-tunnel) НЕЛЬЗЯ:
-            //   1) hev перенаправлял бы трафик в SOCKS-порт Xray, а Xray для FPTN
-            //      не запускается вовсе -> весь трафик ушёл бы в чёрную дыру;
-            //   2) два конкурирующих TUN с дефолтными маршрутами ломают сеть устройства;
-            //   3) правило `-m owner --uid-owner <appUid> -j RETURN` исключило бы наше
-            //      приложение из utun7788, тогда как fptn0 его НЕ исключает - получилась
-            //      бы противоречивая картина, где поведение приложения зависело бы от
-            //      того, какой из двух туннелей победит в таблице маршрутов.
-            if (FptnRootRunner.active) {
-                LogUtil.i(
-                    AppConfig.TAG,
-                    "StartCore-Root: профиль FPTN сам управляет маршрутизацией, " +
-                        "root-tun (hev/utun7788) не устанавливается"
-                )
-                return@startCoreLoopAsync
-            }
-
-            setupJob = CoroutineScope(Dispatchers.IO).launch {
-                if (destroyed) {
-                    LogUtil.w(AppConfig.TAG, "StartCore-Root: сервис уничтожен до установки правил — пропускаю")
-                    return@launch
-                }
-                if (!RootProxyManager.start(this@CoreRootService)) {
-                    LogUtil.e(AppConfig.TAG, "StartCore-Root: failed to start root mode, stopping")
-                    stopService()
-                }
-            }
-        }
-        if (!scheduled) {
-            LogUtil.i(AppConfig.TAG, "StartCore-Root: старт не запланирован (ядро работает или старт уже идёт)")
-        }
-
-        return START_STICKY
+        return lifecycle.onStartCommand()
     }
 
     override fun onDestroy() {
         super.onDestroy()
-        destroyed = true
-        // Wait for any in-flight async setup to finish before tearing down. The rules are
-        // installed off the main thread and can take seconds (the setup script waits for the
-        // tun to appear); if a stop arrives during that window, teardown would run first and
-        // the setup would then re-install the rules + tun pointing at a now-dead core,
-        // blackholing all traffic until the next start/stop cycle clears it.
-        runBlocking { setupJob?.cancelAndJoin() }
-        // Remove routing rules BEFORE stopping the core so traffic is never redirected
-        // to a dead listener. Synchronous on purpose — leaving rules behind breaks the net.
-        RootProxyManager.stop(this)
-        CoreServiceManager.stopCoreLoop()
+        lifecycle.onDestroy()
     }
 
     override fun getService(): Service = this
@@ -144,7 +90,7 @@ class CoreRootService : Service(), ServiceControl {
     }
 
     override fun stopService() {
-        stopSelf()
+        lifecycle.requestStop()
     }
 
     override fun vpnProtect(socket: Int): Boolean = true
@@ -154,5 +100,137 @@ class CoreRootService : Service(), ServiceControl {
     override fun attachBaseContext(newBase: Context?) {
         val context = newBase?.let(AppLocaleManager::localizedContext)
         super.attachBaseContext(context)
+    }
+}
+
+/**
+ * Coordinates [CoreRootService] start/stop transitions and keeps core startup and root
+ * routing setup off the main thread while preserving foreground-first and teardown invariants.
+ */
+internal class RootServiceLifecycle(
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val teardownTimeoutMs: Long = SETUP_TEARDOWN_TIMEOUT_MS,
+    private val ensureForeground: () -> Unit,
+    private val isCoreRunning: () -> Boolean,
+    private val startCoreLoop: () -> Boolean,
+    private val startRootProxy: () -> Boolean,
+    private val stopRootProxy: () -> Unit,
+    private val stopCoreLoop: () -> Unit,
+    private val stopSelf: () -> Unit,
+    private val logInfo: (String) -> Unit = { LogUtil.i(AppConfig.TAG, it) },
+    private val logWarn: (String) -> Unit = { LogUtil.w(AppConfig.TAG, it) },
+    private val logError: (String, Throwable?) -> Unit = { message, error ->
+        if (error != null) LogUtil.e(AppConfig.TAG, message, error) else LogUtil.e(AppConfig.TAG, message)
+    },
+) {
+    private val stateLock = Any()
+    private val serviceJob = SupervisorJob()
+    private val serviceScope = CoroutineScope(serviceJob + ioDispatcher)
+    private val hasTornDown = AtomicBoolean(false)
+
+    @Volatile
+    private var isStopping = false
+    private var setupJob: Job? = null
+
+    fun onStartCommand(): Int {
+        ensureForeground()
+        logInfo("StartCore-Root: command received")
+
+        synchronized(stateLock) {
+            if (isStopping) {
+                logWarn("StartCore-Root: start ignored while service is stopping")
+                return Service.START_NOT_STICKY
+            }
+
+            if (setupJob?.isActive == true) {
+                logInfo("StartCore-Root: start already in progress")
+                return Service.START_STICKY
+            }
+
+            if (isCoreRunning()) {
+                logInfo("StartCore-Root: Core is already running")
+                return Service.START_STICKY
+            }
+
+            setupJob = serviceScope.launch {
+                runSetup()
+            }
+        }
+
+        return Service.START_STICKY
+    }
+
+    fun requestStop() {
+        synchronized(stateLock) {
+            isStopping = true
+            setupJob?.cancel()
+        }
+        stopSelf()
+    }
+
+    fun onDestroy() {
+        synchronized(stateLock) {
+            isStopping = true
+        }
+        // Wait for any in-flight async setup to finish before tearing down. The rules are
+        // installed off the main thread and can take seconds (the setup script waits for the
+        // tun to appear); if a stop arrives during that window, teardown would run first and
+        // the setup would then re-install the rules + tun pointing at a now-dead core,
+        // blackholing all traffic until the next start/stop cycle clears it. Bound the wait
+        // to avoid an ANR if su or setup hangs during traffic-leak-safe teardown.
+        runBlocking {
+            withTimeoutOrNull(teardownTimeoutMs) {
+                serviceJob.cancelAndJoin()
+            }
+        }
+        if (hasTornDown.compareAndSet(false, true)) {
+            // Remove routing rules BEFORE stopping the core so traffic is never redirected
+            // to a dead listener. Synchronous on purpose — leaving rules behind breaks the net.
+            stopRootProxy()
+            stopCoreLoop()
+        }
+    }
+
+    private fun CoroutineScope.runSetup() {
+        try {
+            if (!isActive || isStopping) {
+                return
+            }
+
+            if (!startCoreLoop()) {
+                logError("StartCore-Root: setup failed to start core loop", null)
+                stopOnSetupFailure()
+                return
+            }
+
+            if (!isActive || isStopping) {
+                logInfo("StartCore-Root: setup cancelled before installing root routing")
+                return
+            }
+
+            if (!startRootProxy()) {
+                logError("StartCore-Root: setup failed to install root routing", null)
+                stopOnSetupFailure()
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logError("StartCore-Root: setup failed unexpectedly during core startup", e)
+            stopOnSetupFailure()
+        }
+    }
+
+    private fun stopOnSetupFailure() {
+        synchronized(stateLock) {
+            if (isStopping) {
+                return
+            }
+            isStopping = true
+        }
+        stopSelf()
+    }
+
+    companion object {
+        internal const val SETUP_TEARDOWN_TIMEOUT_MS = 10_000L
     }
 }

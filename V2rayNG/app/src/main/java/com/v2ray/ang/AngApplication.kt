@@ -12,7 +12,7 @@ import com.v2ray.ang.AppConfig.ANG_PACKAGE
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
-import com.v2ray.ang.ui.compose.ThemeManager
+import com.v2ray.ang.ui.mobile.compose.ThemeManager
 import com.v2ray.ang.util.updater.AppForegroundTracker
 import com.v2ray.ang.util.updater.UpdateInstallReceiver
 

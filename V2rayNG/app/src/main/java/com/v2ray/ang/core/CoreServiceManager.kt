@@ -767,8 +767,8 @@ object CoreServiceManager {
             JsonUtil.toJson(endpoint)
         )
 
-        // Отдельный снимок служебного inbound cert-fetch (без сниффинга, трафик в
-        // proxy до пользовательских правил). Если его в конфиге нет - очищаем,
+        // Отдельный снимок служебного cert-fetch inbound (без сниффинга, его трафик
+        // уходит в proxy до пользовательских правил). Нет inbound-а - очищаем,
         // чтобы не подключиться к вчерашнему порту.
         val certFetch = RunningProxyEndpoint.fromCoreConfigForTag(
             configJson,

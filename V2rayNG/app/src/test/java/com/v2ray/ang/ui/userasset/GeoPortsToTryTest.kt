@@ -1,5 +1,7 @@
 package com.v2ray.ang.ui.userasset
 
+import com.v2ray.ang.vm.geoPortsToTry
+
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 

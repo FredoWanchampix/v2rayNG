@@ -92,15 +92,8 @@ data class RunningProxyEndpoint(
             fromCoreConfigForTag(configJson, null, configType)
 
         /**
-         * Разбор конфига ядра с ограничением на КОНКРЕТНЫЙ тег inbound.
-         *
-         * Нужен для служебного inbound cert-fetch: клиент обязан подключаться
-         * именно к нему (его трафик уходит в proxy до пользовательских правил и
-         * сниффинг на нём выключен), а не к обычному HTTP-порту.
-         *
-         * @param requiredTag если задан, рассматриваются только inbound'ы с этим
-         *   тегом; иначе - любой HTTP inbound (прежнее поведение).
-         * @return снимок или null, если подходящего inbound нет.
+         * Тот же разбор с ограничением на КОНКРЕТНЫЙ тег inbound (служебный
+         * cert-fetch): клиент обязан подключаться именно к нему.
          */
         fun fromCoreConfigForTag(
             configJson: String?,
@@ -133,9 +126,6 @@ data class RunningProxyEndpoint(
                 val protocol = inbound.get("protocol")?.takeIf { it.isJsonPrimitive }?.asString ?: continue
                 val port = inbound.get("port")?.takeIf { it.isJsonPrimitive }?.asInt
 
-                // requiredTag (служебный inbound получения отпечатка) имеет
-                // приоритет: его трафик уходит в proxy до пользовательских правил,
-                // поэтому именно к нему обязан подключаться TlsCertFetcher.
                 val tag = inbound.get("tag")?.takeIf { it.isJsonPrimitive }?.asString
                 if (requiredTag != null && tag != requiredTag) continue
                 if (protocol == "http" && port != null && port > 0 && httpPort == null) {

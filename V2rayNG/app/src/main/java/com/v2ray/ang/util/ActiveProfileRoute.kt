@@ -183,9 +183,8 @@ object ActiveProfileRoute {
         //   2. TCP-проба этого адреса:порт — слушатель действительно отвечает;
         //   3. жив ли процесс демона — отличить «профиль без прокси» от «ничего не запущено».
         val endpoint = readRunningEndpoint()
-        // Служебный inbound cert-fetch (см. CoreConfigManager): если демон его
-        // опубликовал, подписка и получение отпечатка идут ИМЕННО через него,
-        // а не через обычный HTTP-порт с пользовательскими правилами маршрута.
+        // Служебный inbound cert-fetch (без сниффинга, трафик в proxy до правил):
+        // если демон его опубликовал, подписка и отпечаток идут именно через него.
         val certFetchEndpoint = readCertFetchEndpoint()
         val httpHost = certFetchEndpoint?.host ?: endpoint?.host ?: AppConfig.LOOPBACK
         val httpPort = certFetchEndpoint?.port ?: endpoint?.port ?: fallbackHttpPort()
@@ -237,12 +236,7 @@ object ActiveProfileRoute {
      * Это источник правды по адресу/порту/кредам: настройки пользователь может
      * сменить в любой момент, а запущенное ядро слушает старые значения.
      */
-    /**
-     * Снимок СЛУЖЕБНОГО inbound cert-fetch, если он есть в рабочем конфиге.
-     *
-     * Возвращает null, если демон его не поднял (старый снимок или профиль без
-     * локального inbound): тогда используется обычный HTTP-порт, как раньше.
-     */
+    /** Снимок служебного inbound cert-fetch; null, если он не поднят. */
     private fun readCertFetchEndpoint(): RunningProxyEndpoint? {
         val json = MmkvManager.decodeSettingsString(AppConfig.PREF_CORE_CERT_FETCH_ENDPOINT)
         if (json.isNullOrBlank()) return null

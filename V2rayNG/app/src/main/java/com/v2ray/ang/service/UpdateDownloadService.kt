@@ -18,8 +18,8 @@ import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.helper.MessageHelper
 import com.v2ray.ang.helper.NotificationHelper
-import com.v2ray.ang.ui.checkupdate.CheckUpdateActivity
-import com.v2ray.ang.ui.main.MainActivity
+import com.v2ray.ang.ui.mobile.CheckUpdateActivity
+import com.v2ray.ang.ui.mobile.main.MainActivity
 import com.v2ray.ang.util.ActiveProfileRoute
 import com.v2ray.ang.util.JsonUtil
 import com.v2ray.ang.util.LogUtil

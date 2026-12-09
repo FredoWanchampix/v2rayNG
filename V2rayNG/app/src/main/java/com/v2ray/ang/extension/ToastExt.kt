@@ -1,124 +1,78 @@
 package com.v2ray.ang.extension
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
-import android.widget.Toast
-import com.v2ray.ang.ui.compose.AppSnackbarManager
-import com.v2ray.ang.ui.compose.ToastType
+import com.v2ray.ang.handler.AppNotificationManager
+import com.v2ray.ang.handler.AppNotificationType
 
-/**
- * Shows a toast message with the given resource ID.
- *
- * @param message The resource ID of the message to show.
- */
-fun Context.toast(message: Int) {
-    val text = getString(message)
-    dispatchMessage(text, ToastType.NORMAL) {
-        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
-    }
-}
-
-/**
- * Shows a toast message with the given text.
- *
- * @param message The text of the message to show.
- */
-fun Context.toast(message: CharSequence) {
-    dispatchMessage(message, ToastType.NORMAL) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-    }
+private fun dispatchMessage(
+    message: CharSequence,
+    type: AppNotificationType
+) {
+    AppNotificationManager.show(message = message, type = type)
 }
 
 /**
  * Shows a toast message with the given resource ID.
- *
- * @param message The resource ID of the message to show.
  */
-fun Context.toastSuccess(message: Int) {
-    val text = getString(message)
-    dispatchMessage(text, ToastType.SUCCESS) {
-        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
-    }
+fun Context.toast(message: Int, long: Boolean = false) {
+    dispatchMessage(getString(message), AppNotificationType.NORMAL)
 }
 
 /**
  * Shows a toast message with the given text.
- *
- * @param message The text of the message to show.
  */
-fun Context.toastSuccess(message: CharSequence) {
-    dispatchMessage(message, ToastType.SUCCESS) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-    }
+fun Context.toast(message: CharSequence, long: Boolean = false) {
+    dispatchMessage(message, AppNotificationType.NORMAL)
 }
 
 /**
- * Shows a toast message with the given resource ID.
- *
- * @param message The resource ID of the message to show.
+ * Shows a success toast message with the given resource ID.
  */
-fun Context.toastError(message: Int) {
-    val text = getString(message)
-    dispatchMessage(text, ToastType.ERROR) {
-        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
-    }
+fun Context.toastSuccess(message: Int, long: Boolean = false) {
+    dispatchMessage(getString(message), AppNotificationType.SUCCESS)
 }
 
 /**
- * Shows a toast message with the given text.
- *
- * @param message The text of the message to show.
+ * Shows a success toast message with the given text.
  */
-fun Context.toastError(message: CharSequence) {
-    dispatchMessage(message, ToastType.ERROR) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-    }
+fun Context.toastSuccess(message: CharSequence, long: Boolean = false) {
+    dispatchMessage(message, AppNotificationType.SUCCESS)
+}
+
+/**
+ * Shows an error toast message with the given resource ID.
+ */
+fun Context.toastError(message: Int, long: Boolean = false) {
+    dispatchMessage(getString(message), AppNotificationType.ERROR)
+}
+
+/**
+ * Shows an error toast message with the given text.
+ */
+fun Context.toastError(message: CharSequence, long: Boolean = false) {
+    dispatchMessage(message, AppNotificationType.ERROR)
 }
 
 /**
  * Shows an info toast message with the given resource ID.
- *
- * @param message The resource ID of the message to show.
  */
-fun Context.toastInfo(message: Int) {
-    val text = getString(message)
-    dispatchMessage(text, ToastType.INFO) {
-        Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
-    }
+fun Context.toastInfo(message: Int, long: Boolean = false) {
+    dispatchMessage(getString(message), AppNotificationType.INFO)
 }
 
 /**
  * Shows an info toast message with the given text.
- *
- * @param message The text of the message to show.
  */
-fun Context.toastInfo(message: CharSequence) {
-    dispatchMessage(message, ToastType.INFO) {
-        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
-    }
+fun Context.toastInfo(message: CharSequence, long: Boolean = false) {
+    dispatchMessage(message, AppNotificationType.INFO)
 }
 
-private inline fun runOnMain(crossinline block: () -> Unit) {
-    if (Looper.myLooper() == Looper.getMainLooper()) {
-        block()
-    } else {
-        Handler(Looper.getMainLooper()).post { block() }
-    }
-}
-
-private inline fun dispatchMessage(
+/**
+ * App notification helper methods.
+ */
+fun Context.showNotification(
     message: CharSequence,
-    type: ToastType,
-    long: Boolean = false,
-    crossinline fallback: () -> Unit
+    type: AppNotificationType = AppNotificationType.NORMAL
 ) {
-    val handledBySnackbar = AppSnackbarManager.show(
-        message = message,
-        type = type,
-        long = long
-    )
-    if (!handledBySnackbar) {
-        runOnMain { fallback() }
-    }
+    dispatchMessage(message, type)
 }
