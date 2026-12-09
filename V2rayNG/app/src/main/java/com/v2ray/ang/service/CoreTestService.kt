@@ -97,14 +97,16 @@ class CoreTestService : Service() {
             cancelAction
         )
         val message = intent?.serializable<TestServiceMessage>("content")
+        // Идентификатор запуска: UI сопоставляет по нему прогресс/результаты/финиш.
+        val requestId = intent?.getStringExtra(MessageHelper.EXTRA_REQUEST_ID).orEmpty()
         if (message == null) {
             stopSelf(startId)
             return START_NOT_STICKY
         }
 
         when (message.key) {
-            AppConfig.MSG_MEASURE_CONFIG_START -> handleMeasureStart(message, startId)
-            AppConfig.MSG_WL_SEARCH_START -> handleWhitelistSearchStart(message, startId)
+            AppConfig.MSG_MEASURE_CONFIG_START -> handleMeasureStart(message, startId, requestId)
+            AppConfig.MSG_WL_SEARCH_START -> handleWhitelistSearchStart(message, startId, requestId)
             AppConfig.MSG_MEASURE_CONFIG_CANCEL -> handleMeasureCancel()
             else -> {
                 NotificationHelper.stopForeground(this); stopSelf(startId)
@@ -113,7 +115,7 @@ class CoreTestService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun handleWhitelistSearchStart(message: TestServiceMessage, startId: Int) {
+    private fun handleWhitelistSearchStart(message: TestServiceMessage, startId: Int, requestId: String) {
         LogUtil.i(AppConfig.TAG, "CoreTestService starting whitelist search   subscription ${message.subscriptionId}")
 
         val guidsList = when {
@@ -128,7 +130,7 @@ class CoreTestService : Service() {
                 context = this,
                 guids = guidsList,
                 onEvent = { event ->
-                    handleWorkerEvent(event, message, isWhitelistSearch = true) {
+                    handleWorkerEvent(event, message, requestId, isWhitelistSearch = true) {
                         activeWhitelistWorkers.remove(worker)
                     }
                 }
@@ -141,7 +143,7 @@ class CoreTestService : Service() {
         }
     }
 
-    private fun handleMeasureStart(message: TestServiceMessage, startId: Int) {
+    private fun handleMeasureStart(message: TestServiceMessage, startId: Int, requestId: String) {
         LogUtil.i(AppConfig.TAG, "CoreTestService starting worker   subscription ${message.subscriptionId}")
 
         val guidsList = when {
@@ -158,7 +160,7 @@ class CoreTestService : Service() {
                 onlyTcp = message.onlyTcp,
                 onlyIcmp = message.onlyIcmp,
                 onEvent = { event ->
-                    handleWorkerEvent(event, message, isWhitelistSearch = false) {
+                    handleWorkerEvent(event, message, requestId, isWhitelistSearch = false) {
                         activeWorkers.remove(worker)
                     }
                 }
@@ -201,6 +203,7 @@ class CoreTestService : Service() {
     private fun handleWorkerEvent(
         event: RealPingEvent,
         message: TestServiceMessage,
+        requestId: String,
         isWhitelistSearch: Boolean,
         onWorkerDone: () -> Unit,
     ) {
@@ -212,23 +215,23 @@ class CoreTestService : Service() {
                     title = getString(R.string.app_name),
                     content = getString(R.string.connection_running_task_left, event.text)
                 )
-                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_NOTIFY, event.text)
+                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_NOTIFY, event.text, requestId)
             }
 
             is RealPingEvent.Result -> {
                 MmkvManager.encodeServerTestDelayMillis(event.guid, event.delayMillis)
-                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_SUCCESS, event.guid)
+                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_SUCCESS, event.guid, requestId)
             }
 
             is RealPingEvent.SpeedResult -> {
                 MmkvManager.encodeServerTestSpeedBytesPerSec(event.guid, event.speedBytesPerSec, event.stable)
-                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_SUCCESS, event.guid)
+                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_SUCCESS, event.guid, requestId)
             }
 
             is RealPingEvent.Finish -> {
                 applyFinishActions(message, isWhitelistSearch)
 
-                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_FINISH, event.status)
+                MessageHelper.sendMsg2UI(this, AppConfig.MSG_MEASURE_CONFIG_FINISH, event.status, requestId)
                 onWorkerDone()
                 // Останавливаемся, только когда не осталось НИ ОДНОГО воркера
                 // обоих видов. Прежняя проверка учитывала лишь activeWorkers,
