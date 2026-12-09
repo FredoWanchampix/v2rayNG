@@ -902,6 +902,11 @@ fun whitelistSearch() {
                 status = MainStatus.Testing
             )
         }
+        // Владелец запроса обязателен: MainViewModel сопоставляет уведомления и
+        // финиш по requestId (`testRequests.bulk?.takeIf { it.id == event.requestId }`).
+        // Без beginBulk все Progress/FINISH поиска отбрасывались - внизу не было
+        // ни счётчиков, ни индикации второй стадии (скорости), ни итоговой сортировки.
+        val request = testRequests.beginBulk(groupId)
         viewModelScope.launch(ioDispatcher) {
             cacheMutex.withLock { groupDataCache.remove(groupId) }
             sendMsg2TestService(
@@ -909,7 +914,8 @@ fun whitelistSearch() {
                     key = AppConfig.MSG_WL_SEARCH_START,
                     subscriptionId = groupId,
                     serverGuids = if (uiState.value.searchQuery.isNotEmpty()) servers.map { it.guid } else emptyList(),
-                )
+                ),
+                request.id
             )
         }
     }

@@ -222,7 +222,7 @@ class WhitelistSearchWorkerService(
         }
         val next = AtomicInteger(0)
         val done = AtomicInteger(0)
-        onEvent(RealPingEvent.Progress("$label 0/${candidates.size}"))
+        onEvent(RealPingEvent.Progress("$label 0/${candidates.size} (второй круг: скорость)"))
 
         val jobs = (0 until workers).map {
             scope.launch {
@@ -243,7 +243,7 @@ class WhitelistSearchWorkerService(
                     MmkvManager.encodeServerTestSpeedBytesPerSec(guid, outcome.first, outcome.second)
                     if (job.isActive) {
                         onEvent(RealPingEvent.SpeedResult(guid, outcome.first, outcome.second))
-                        onEvent(RealPingEvent.Progress("$label ${done.incrementAndGet()}/${candidates.size}"))
+                        onEvent(RealPingEvent.Progress("$label ${done.incrementAndGet()}/${candidates.size} (второй круг: скорость)"))
                     }
                 }
             }

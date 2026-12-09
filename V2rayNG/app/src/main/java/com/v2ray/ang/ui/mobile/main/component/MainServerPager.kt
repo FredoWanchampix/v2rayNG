@@ -508,29 +508,29 @@ private fun ServerListItem(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                if (row.testSpeedPresent) {
-                    // Скорость показывается только измеренная (testSpeedPresent):
-                    // 0 без пробы - не «нулевая скорость», а «не мерилось».
-                    val speedText = formatTestSpeed(maxOf(0L, row.testSpeedBytesPerSec))
-                    val speedColor = when {
-                        row.testSpeedBytesPerSec >= 1_000_000L -> colorPing
-                        row.testSpeedBytesPerSec >= 200_000L -> colorSpeedMedium
-                        else -> colorPingRed
-                    }
-                    Text(
-                        speedText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = speedColor,
-                        maxLines = 1
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                }
                 Text(
                     testResult,
                     style = MaterialTheme.typography.bodySmall,
                     color = if (row.testDelayMillis < 0L) colorPingRed else colorPing,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
+                )
+            }
+            // Скорость - ОТДЕЛЬНОЙ строкой под пингом: в одну строку с типом и
+            // задержкой она не помещается и обрезалась (как и раньше в форке,
+            // где скорость и пинг были отдельными строками).
+            if (row.testSpeedPresent) {
+                val speedText = formatTestSpeed(maxOf(0L, row.testSpeedBytesPerSec))
+                val speedColor = when {
+                    row.testSpeedBytesPerSec >= 1_000_000L -> colorPing
+                    row.testSpeedBytesPerSec >= 200_000L -> colorSpeedMedium
+                    else -> colorPingRed
+                }
+                Text(
+                    speedText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = speedColor,
+                    maxLines = 1
                 )
             }
         }
