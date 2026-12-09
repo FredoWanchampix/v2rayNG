@@ -39,6 +39,7 @@ import com.v2ray.ang.enums.PermissionType
 import com.v2ray.ang.extension.toSpeedString
 import com.v2ray.ang.ui.mobile.base.HelperBaseComponentActivity
 import com.v2ray.ang.ui.mobile.compose.AppTopBar
+import com.v2ray.ang.vm.CheckUpdateViewModel
 import com.v2ray.ang.ui.mobile.compose.FormTextField
 import com.v2ray.ang.ui.mobile.compose.NavigationBarsSpacer
 import com.v2ray.ang.ui.mobile.compose.SettingsMenuItem
