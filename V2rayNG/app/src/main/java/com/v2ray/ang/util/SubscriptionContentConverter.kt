@@ -21,7 +21,9 @@ object SubscriptionContentConverter {
 
     fun convert(content: String, decodeBase64: Boolean, customToLinks: Boolean, keepBalancers: Boolean = false): String {
         // We don't early return here anymore so we can always compact JSONs.
-        LogUtil.i("SubConverter", "v2 convert: b64=$decodeBase64 links=$customToLinks balancers=$keepBalancers")
+        // Лог через runCatching: в unit-тестах LogUtil недоступен (MMKV/Log),
+        // а конвертация обязана работать в любом контексте.
+        runCatching { LogUtil.i("SubConverter", "v2 convert: b64=$decodeBase64 links=$customToLinks balancers=$keepBalancers") }
         return walk(content, decodeBase64, customToLinks, keepBalancers)
     }
 
@@ -900,7 +902,7 @@ object SubscriptionContentConverter {
         if (secret.isEmpty()) return null
         val peers = st.optJSONArray("peers")
         if (peers == null || peers.length() != 1) {
-            LogUtil.w("SubConverter", "wireguard: peers != 1, оставлен кастомным")
+            runCatching { LogUtil.w("SubConverter", "wireguard: peers != 1, оставлен кастомным") }
             return null
         }
         val peer = peers.getJSONObject(0)
@@ -911,7 +913,7 @@ object SubscriptionContentConverter {
         if (allowed != null) {
             val set = (0 until allowed.length()).map { allowed.optString(it) }.toSet()
             if (set != setOf("0.0.0.0/0", "::/0")) {
-                LogUtil.w("SubConverter", "wireguard: нестандартный allowedIPs, оставлен кастомным")
+                runCatching { LogUtil.w("SubConverter", "wireguard: нестандартный allowedIPs, оставлен кастомным") }
                 return null
             }
         }
