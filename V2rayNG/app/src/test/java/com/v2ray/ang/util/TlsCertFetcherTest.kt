@@ -83,11 +83,11 @@ class TlsCertFetcherTest {
     fun `credentials with non-latin characters are utf-8 encoded`() {
         // Урок загрузчика: пароль активного профиля содержит «₽»; ISO-8859-1
         // дал бы 407 от локального прокси. Проверяем UTF-8 base64 явно.
-        val req = TlsCertFetcher.buildConnectRequest("example.com", 443, "Pxoek8ud", "9#=₽(&₽")
+        val req = TlsCertFetcher.buildConnectRequest("example.com", 443, "testUser", "Pässwörd-₽-демо")
         val line = req.lines().first { it.startsWith("Proxy-Authorization:") }
         val b64 = line.substringAfter("Basic ").trim()
         val decoded = java.util.Base64.getDecoder().decode(b64).toString(Charsets.UTF_8)
-        assertEquals("Pxoek8ud:9#=₽(&₽", decoded)
+        assertEquals("testUser:Pässwörd-₽-демо", decoded)
     }
 
     @Test
