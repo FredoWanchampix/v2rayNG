@@ -226,7 +226,7 @@ object TlsCertFetcher {
             // профиль, и напрямую. Для снятия отпечатка ALPN не нужен вовсе,
             // поэтому h3 (и любой не-h2) не передаём.
             val requestedAlpn = alpn?.filter { it == "h2" || it == "http/1.1" }.orEmpty()
-            if (requestedAlpn.isNotEmpty()) params.applicationProtocols = requestedAlpn
+            if (requestedAlpn.isNotEmpty()) params.applicationProtocols = requestedAlpn.toTypedArray()
             wrapped.sslParameters = params
             wrapped.startHandshake()
 
