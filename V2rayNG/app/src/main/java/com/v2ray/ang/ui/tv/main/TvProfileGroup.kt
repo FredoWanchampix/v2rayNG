@@ -281,7 +281,7 @@ private fun TvProfileRow(
                 Spacer(Modifier.width(16.dp))
                 TvProfileType(row.typeDescription)
                 Spacer(Modifier.width(16.dp))
-                TvProfileTestResult(row.testDelayMillis)
+                TvProfileTestResult(row.testDelayMillis, row.testSpeedBytesPerSec, row.testSpeedPresent)
             }
         }
         AppDivider(Modifier.padding(horizontal = 12.dp, vertical = 2.dp))

@@ -263,7 +263,11 @@ private fun SubscriptionBadge(text: String) {
 }
 
 @Composable
-internal fun TvProfileTestResult(delayMillis: Long) {
+internal fun TvProfileTestResult(
+    delayMillis: Long,
+    speedBytesPerSec: Long = 0L,
+    speedPresent: Boolean = false,
+) {
     Text(
         if (delayMillis == 0L) "" else stringResource(R.string.server_test_delay_value, delayMillis),
         style = MaterialTheme.typography.bodySmall,
@@ -271,4 +275,22 @@ internal fun TvProfileTestResult(delayMillis: Long) {
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
     )
+    // Скорость - отдельной строкой: в одну строку с пингом не помещается
+    // (телефонный экран делает так же). Показывается только измеренная.
+    if (speedPresent) {
+        Text(
+            formatTvSpeed(speedBytesPerSec),
+            style = MaterialTheme.typography.bodySmall,
+            color = colorPing,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+/** Скорость в Б/КБ/МБ в секунду для TV-строки (та же шкала, что на телефоне). */
+private fun formatTvSpeed(speedBytesPerSec: Long): String = when {
+    speedBytesPerSec >= 1_000_000L -> "%.1f MB/s".format(speedBytesPerSec / 1_048_576.0)
+    speedBytesPerSec >= 1_000L -> "%.0f KB/s".format(speedBytesPerSec / 1024.0)
+    else -> "$speedBytesPerSec B/s"
 }
