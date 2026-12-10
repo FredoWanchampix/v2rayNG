@@ -196,9 +196,9 @@ private fun GroupTabItem(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            // Счётчик серверов группы - наша фича (у upstream только название);
-            // для default-группы (пустой id) счётчик не нужен.
-            text = if (group.id.isEmpty()) group.remarks else "${group.remarks} (${servers.size})",
+            // Только имя: количество upstream показывает отдельным бейджем ниже
+            // (дубликат «(N)» рядом с бейджем убран).
+            text = group.remarks,
             style = MaterialTheme.typography.bodySmall,
             fontWeight = FontWeight.Medium,
             color = if (selected) colors.primary else colors.onSurfaceVariant,
