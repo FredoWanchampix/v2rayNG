@@ -599,12 +599,25 @@ private fun fetchWithRetry(
             val latestUrl = "$repoPage/releases/latest"
             LogUtil.i(AppConfig.TAG, "Update check no-API: fetching $latestUrl")
             val html = fetchPlain(latestUrl, viaActiveProfile)
-            Regex("/releases/tag/([^\"']+)").find(html)?.groupValues?.get(1)
+            // Тег берётся из og:url (или canonical). Простой поиск "/releases/tag/(...)"
+            // по всему HTML первым находит служебную строку route-pattern
+            // "/:user_id/:repository/releases/tag/*name" и даёт "*name" -> 404.
+            val tagPattern = Regex("/releases/tag/([^\"'\\s]+)")
+            val fromMeta = Regex("property=\"og:url\" content=\"([^\"]+)\"")
+                .find(html)?.groupValues?.get(1)
+                ?: Regex("<link rel=\"canonical\" href=\"([^\"]+)\"").find(html)?.groupValues?.get(1)
+            val tagMatch = fromMeta?.let { tagPattern.find(it) } ?: tagPattern.find(html)
+            tagMatch?.groupValues?.get(1)
                 ?: throw IllegalStateException("No release tag on latest page")
         }
         LogUtil.i(AppConfig.TAG, "Update check no-API: tag=$tag (API said: $apiError)")
         val assetsHtml = fetchPlain("$repoPage/releases/expanded_assets/$tag", viaActiveProfile)
         val assets = parseAssets(assetsHtml)
+        // URL манифеста хэшей - ТОЛЬКО если он реально опубликован в этом релизе:
+        // в части релизов SHA256SUMS.txt нет, а шаблонный URL тогда отдаёт 404 и
+        // эталонный хэш не загружается вовсе.
+        val checksumsUrl = assets.firstOrNull { it.name == "SHA256SUMS.txt" }?.browserDownloadUrl
+        LogUtil.i(AppConfig.TAG, "Update check no-API: checksums=${checksumsUrl ?: "none"}")
         LogUtil.i(AppConfig.TAG, "Update check no-API: assets=${assets.map { it.name }}")
         val asset = AssetSelector.select(
             assets, Build.SUPPORTED_ABIS.toList(),
@@ -620,7 +633,7 @@ private fun fetchWithRetry(
                 downloadUrl = asset.browserDownloadUrl,
                 isPreRelease = includePreRelease,
                 assetName = asset.name,
-                checksumsUrl = "$repoPage/releases/download/$tag/SHA256SUMS.txt",
+                checksumsUrl = checksumsUrl,
                 declaredSize = asset.size,
                 releaseTag = tag,
             )
