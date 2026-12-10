@@ -233,8 +233,14 @@ class CoreTestService : Service() {
 
             is RealPingEvent.SpeedResult -> {
                 MmkvManager.encodeServerTestSpeedBytesPerSec(event.guid, event.speedBytesPerSec, event.stable)
-                // Скорость отдельным типом не несёт задержку: 0 не пишется как пинг,
-                // а строка списка обновляется по финишу/перезагрузке группы.
+                // Отдельное событие скорости: UI обновляет строку профиля СРАЗУ
+                // (isSpeed=true), не дожидаясь конца всего цикла поиска.
+                MessageHelper.sendMsg2UI(
+                    this,
+                    AppConfig.MSG_MEASURE_CONFIG_SUCCESS,
+                    RealPingResult(event.guid, 0L, event.speedBytesPerSec, event.stable, isSpeed = true),
+                    requestId,
+                )
             }
 
             is RealPingEvent.Finish -> {

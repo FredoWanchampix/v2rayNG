@@ -258,7 +258,29 @@ class MainViewModel(
 
             is MainServiceEvent.MeasureConfigSuccess -> {
                 val request = testRequests.bulk?.takeIf { it.id == event.requestId } ?: return
-                queueTestResult(event.result, request)
+                if (event.result.isSpeed) {
+                    // Проба скорости (второй круг поиска стабильных): скорость
+                    // записывается в профиль СРАЗУ, не дожидаясь конца всего цикла.
+                    val speed = event.result.speedBytesPerSec
+                    val stable = event.result.stable
+                    viewModelScope.launch {
+                        cacheMutex.withLock {
+                            groupDataCache[request.groupId]?.let { cached ->
+                                groupDataCache[request.groupId] = cached.map { srv ->
+                                    if (srv.guid == event.result.guid) srv.copy(testSpeedBytesPerSec = speed, testSpeedStable = stable, testSpeedPresent = true) else srv
+                                }
+                            }
+                        }
+                        mutableServerGroupState(request.groupId).update { current ->
+                            current.copy(
+                                servers = current.servers.map { srv -> if (srv.guid == event.result.guid) srv.copy(testSpeedBytesPerSec = speed, testSpeedStable = stable, testSpeedPresent = true) else srv },
+                                rows = current.rows.map { row -> if (row.guid == event.result.guid) row.copy(testSpeedBytesPerSec = speed, testSpeedStable = stable, testSpeedPresent = true) else row },
+                            )
+                        }
+                    }
+                } else {
+                    queueTestResult(event.result, request)
+                }
             }
 
             is MainServiceEvent.MeasureConfigNotify -> {
@@ -1363,6 +1385,7 @@ fun importConfigViaSub() {
     }
 
     private companion object {
+
         const val SEARCH_QUERY_KEY = "main_search_query"
         const val TEST_RESULT_FLUSH_INTERVAL_MS = 500L
     }

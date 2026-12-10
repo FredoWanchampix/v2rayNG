@@ -86,6 +86,12 @@ object UpdateCheckerManager {
     class ProfileTurnedOffException(message: String) : IllegalStateException(message)
 
     /**
+     * REST API GitHub ответил 403/429 - исчерпан лимит на IP. Это НЕ сбой
+     * маршрута и не повод ретраить: следующая проверка идёт без API.
+     */
+    class ApiRateLimitedException(message: String) : IOException(message)
+
+    /**
      * @param includePreRelease when true, prerelease builds are considered.
      * @param viaActiveProfile when true the request must travel through the
      *   currently running profile; the call fails if no profile is active.
@@ -108,46 +114,16 @@ object UpdateCheckerManager {
         // Первая проверка: профиль должен быть пригоден УЖЕ до запроса.
         ensureProfileUsable(viaActiveProfile, route)
 
-        val response = fetchWithRetry(
-            attempts = FETCH_ATTEMPTS,
-            // Перед КАЖДОЙ повторной попыткой проверяем профиль заново: он мог
-            // отключиться уже в процессе. Без этого мы отретраили бы все 6
-            // попыток через мёртвый прокси и выдали бы невнятную сетевую ошибку
-            // вместо честной «профиль отключён — проверка прервана».
-            onBeforeRetry = {
-                if (viaActiveProfile) {
-                    val nowRoute = ActiveProfileRoute.resolve()
-                    ActiveProfileRoute.log("Update check re-check before retry", nowRoute)
-                    ensureProfileUsable(viaActiveProfile, nowRoute, profileWasWorking = true)
-                }
-            },
-        ) {
-            // Маршрут резолвится НА КАЖДОЙ попытке, а не захватывается один
-            // раз: пользователь мог переключить профиль посреди проверки
-            // (ядро поднимет inbound на другом порту), и захваченный route
-            // отправил бы все ретраи в мёртвый порт (дефект найден самоаудитом
-            // 19.11: compare-запрос унаследовал ту же дыру). Первая попытка
-            // использует уже проверенный выше режим; пригодность маршрута на
-            // повторе контролирует onBeforeRetry, а итоговую достоверность —
-            // финальная сверка ниже.
-            val attemptRoute = ActiveProfileRoute.resolve()
-            HttpUtil.getUrlContentWithUserAgent(
-                UrlContentRequest(
-                    url = url,
-                    timeout = 15000,
-                    // Адрес и порт берутся из снимка РЕАЛЬНО запущенного конфига
-                    // ядра, а не из настроек: пользователь может сменить их в любой
-                    // момент, а запущенное ядро слушает прежние значения.
-                    // httpPort == 0 означает «без прокси, напрямую»; это возможно
-                    // только если пользователь НЕ требовал активный профиль —
-                    // иначе вызов уже отклонён выше по режимам.
-                    httpHost = attemptRoute.httpHost,
-                    httpPort = attemptRoute.httpPort,
-                    proxyUsername = attemptRoute.proxyUsername,
-                    proxyPassword = attemptRoute.proxyPassword,
-                )
-            )
-        }.orEmpty()
+        val response = try {
+            fetchApiResponse(url, viaActiveProfile)
+        } catch (e: ApiRateLimitedException) {
+            // Вариант C без кэша: сначала API, при 403/429 - чтение без API.
+            LogUtil.w(AppConfig.TAG, "Update check step 2/2: no-API path (${e.message})")
+            return@withContext checkWithoutApi(includePreRelease, viaActiveProfile, e.message.orEmpty())
+        }
+
+
+
 
         // Профиль мог отключиться прямо во время запроса/чтения ответа: тогда
         // результат получен НЕ через профиль, и требованию «строго через
@@ -333,6 +309,59 @@ object UpdateCheckerManager {
      * networks drop TLS handshakes for tens of seconds at a time, and a single
      * dropped handshake must not be reported as "already up to date".
      */
+    /** API-путь: одна серия попыток; 403/429 -> ApiRateLimitedException (переход на no-API). */
+    private fun fetchApiResponse(url: String, viaActiveProfile: Boolean): String =
+        fetchWithRetry(
+            attempts = FETCH_ATTEMPTS,
+            // Перед КАЖДОЙ повторной попыткой проверяем профиль заново: он мог
+            // отключиться уже в процессе. Без этого мы отретраили бы все 6
+            // попыток через мёртвый прокси и выдали бы невнятную сетевую ошибку
+            // вместо честной «профиль отключён — проверка прервана».
+            onBeforeRetry = {
+                if (viaActiveProfile) {
+                    val nowRoute = ActiveProfileRoute.resolve()
+                    ActiveProfileRoute.log("Update check re-check before retry", nowRoute)
+                    ensureProfileUsable(viaActiveProfile, nowRoute, profileWasWorking = true)
+                }
+            },
+        ) {
+            // Маршрут резолвится НА КАЖДОЙ попытке, а не захватывается один
+            // раз: пользователь мог переключить профиль посреди проверки
+            // (ядро поднимет inbound на другом порту), и захваченный route
+            // отправил бы все ретраи в мёртвый порт (дефект найден самоаудитом
+            // 19.11: compare-запрос унаследовал ту же дыру). Первая попытка
+            // использует уже проверенный выше режим; пригодность маршрута на
+            // повторе контролирует onBeforeRetry, а итоговую достоверность —
+            // финальная сверка ниже.
+            val attemptRoute = ActiveProfileRoute.resolve()
+            LogUtil.i(AppConfig.TAG, "Update check step 1/2: REST API request ($url)")
+            try {
+            HttpUtil.getUrlContentWithUserAgent(
+                UrlContentRequest(
+                    url = url,
+                    timeout = 15000,
+                    // Адрес и порт берутся из снимка РЕАЛЬНО запущенного конфига
+                    // ядра, а не из настроек: пользователь может сменить их в любой
+                    // момент, а запущенное ядро слушает прежние значения.
+                    // httpPort == 0 означает «без прокси, напрямую»; это возможно
+                    // только если пользователь НЕ требовал активный профиль —
+                    // иначе вызов уже отклонён выше по режимам.
+                    httpHost = attemptRoute.httpHost,
+                    httpPort = attemptRoute.httpPort,
+                    proxyUsername = attemptRoute.proxyUsername,
+                    proxyPassword = attemptRoute.proxyPassword,
+                )
+            )
+            } catch (e: IOException) {
+                val msg = e.message.orEmpty()
+                if (msg.contains("status code 403") || msg.contains("status code 429")) {
+                    LogUtil.w(AppConfig.TAG, "Update check step 1/2 FAILED: API rate limit (${msg}) - switching to no-API path")
+                    throw ApiRateLimitedException(msg)
+                }
+                throw e
+            }
+        }
+
     private fun fetchWithRetry(
         attempts: Int,
         onBeforeRetry: (() -> Unit)? = null,
@@ -344,6 +373,8 @@ object UpdateCheckerManager {
                 return fetch()
             } catch (e: Exception) {
                 lastError = e
+                // 403/429 - исчерпан лимит на IP: повтор только тратит лимит, поэтому сразу наружу.
+                if (e is ApiRateLimitedException) throw e
                 val transientError = e is IOException || e is SSLException
                 LogUtil.w(
                     AppConfig.TAG,
@@ -553,6 +584,99 @@ object UpdateCheckerManager {
      * приложении. Дублировать эту логику нельзя: встроенный загрузчик обновлений
      * обязан качать ровно тот же ABI, который показала проверка обновлений.
      */
+
+    /**
+     * Путь БЕЗ REST API (используется только при 403/429 от API).
+     *
+     * Пререлиз и стабильный канал различаются так же, как в API:
+     *  - includePreRelease=true  -> Atom-фид .../releases.atom, первый <entry>
+     *    (GitHub отдаёт новейший релиз первым, включая беты);
+     *  - includePreRelease=false -> .../releases/latest (редирект на последний
+     *    стабильный релиз), тег из итогового адреса.
+     * Ассеты берутся со страницы expanded_assets тега: имя, размер и
+     * browser_download_url. Кэша нет (решение владельца).
+     */
+    private suspend fun checkWithoutApi(
+        includePreRelease: Boolean,
+        viaActiveProfile: Boolean,
+        apiError: String,
+    ): CheckUpdateResult {
+        val repoPage = "https://github.com/FredoWanchampix/v2rayNG"
+        val tag = if (includePreRelease) {
+            val atomUrl = "$repoPage/releases.atom"
+            LogUtil.i(AppConfig.TAG, "Update check no-API: fetching $atomUrl")
+            val atom = fetchPlain(atomUrl, viaActiveProfile)
+            val first = Regex("<entry>[\\s\\S]*?</entry>").find(atom)?.value
+                ?: throw IllegalStateException("No release entry in Atom feed")
+            // В <entry> первый <title> - заголовок релиза (дальше идут title у ссылок).
+            Regex("<title>([^<]+)</title>").findAll(first).firstOrNull()?.groupValues?.get(1)
+                ?: throw IllegalStateException("No title in Atom entry")
+        } else {
+            val latestUrl = "$repoPage/releases/latest"
+            LogUtil.i(AppConfig.TAG, "Update check no-API: fetching $latestUrl")
+            val html = fetchPlain(latestUrl, viaActiveProfile)
+            Regex("/releases/tag/([^\"']+)").find(html)?.groupValues?.get(1)
+                ?: throw IllegalStateException("No release tag on latest page")
+        }
+        LogUtil.i(AppConfig.TAG, "Update check no-API: tag=$tag (API said: $apiError)")
+        val assetsUrl = "$repoPage/releases/expanded_assets/$tag"
+        val assetsHtml = fetchPlain(assetsUrl, viaActiveProfile)
+        val assets = parseAssets(assetsHtml, tag)
+        LogUtil.i(AppConfig.TAG, "Update check no-API: assets=${assets.map { it.name }}")
+        val asset = AssetSelector.select(assets, Build.SUPPORTED_ABIS.toList(), BuildConfig.APPLICATION_ID.contains("fdroid", ignoreCase = true))
+            ?: throw IllegalStateException("No compatible APK found (no-API)")
+        val latestVersion = parseVersion(tag)
+        val currentVersion = BuildConfig.VERSION_NAME
+        LogUtil.i(AppConfig.TAG, "Update check no-API decision: remote=$latestVersion current=$currentVersion")
+        return if (compareVersions(latestVersion, currentVersion) > 0) {
+            CheckUpdateResult(
+                hasUpdate = true, latestVersion = latestVersion,
+                releaseNotes = null, downloadUrl = asset.browserDownloadUrl,
+                isPreRelease = includePreRelease, assetName = asset.name,
+                checksumsUrl = "$repoPage/releases/download/$tag/SHA256SUMS.txt",
+                declaredSize = asset.size, releaseTag = tag,
+            )
+        } else {
+            CheckUpdateResult(hasUpdate = false)
+        }
+    }
+
+    /** Простая загрузка текста через тот же маршрут, что и API. */
+    private suspend fun fetchPlain(url: String, viaActiveProfile: Boolean): String {
+        if (viaActiveProfile) ensureProfileUsable(true, ActiveProfileRoute.resolve())
+        return fetchWithRetry(FETCH_ATTEMPTS, onBeforeRetry = {
+            if (viaActiveProfile) ensureProfileUsable(true, ActiveProfileRoute.resolve(), profileWasWorking = true)
+        }) {
+            val route = ActiveProfileRoute.resolve()
+            LogUtil.i(AppConfig.TAG, "Update check no-API request: $url")
+            HttpUtil.getUrlContentWithUserAgent(
+                UrlContentRequest(
+                    url = url, timeout = 15000,
+                    httpHost = route.httpHost, httpPort = route.httpPort,
+                    proxyUsername = route.proxyUsername, proxyPassword = route.proxyPassword,
+                )
+            )
+        }.orEmpty()
+    }
+
+    /** Разбор страницы expanded_assets: имя файла, размер и ссылка на скачивание. */
+    private fun parseAssets(html: String, tag: String): List<GitHubRelease.Asset> {
+        val out = ArrayList<GitHubRelease.Asset>()
+        val items = Regex("<li[^>]*>[\\s\\S]*?</li>").findAll(html)
+        for (item in items) {
+            val block = item.value
+            val href = Regex("href=\"([^\"]+)\"") .find(block)?.groupValues?.get(1) ?: continue
+            if (!href.contains("/releases/download/")) continue
+            val name = href.substringAfterLast('/')
+            val size = Regex("([0-9.]+)\\s*(B|KB|MB|GB)").find(block)?.let { m ->
+                val n = m.groupValues[1].toDouble()
+                (n * when (m.groupValues[2]) { "KB" -> 1024.0; "MB" -> 1048576.0; "GB" -> 1073741824.0; else -> 1.0 }).toLong()
+            } ?: -1L
+            out.add(GitHubRelease.Asset(name = name, browserDownloadUrl = href, size = size))
+        }
+        return out
+    }
+
     private fun getDownloadAsset(release: GitHubRelease): GitHubRelease.Asset =
         AssetSelector.select(
             assets = release.assets,
