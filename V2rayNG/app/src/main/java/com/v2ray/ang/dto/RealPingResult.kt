@@ -6,4 +6,10 @@ import java.io.Serializable
 data class RealPingResult(
     val guid: String,
     val delayMillis: Long,
+    /** Скорость скачивания, Б/с: заполнено только у пробы скорости. */
+    val speedBytesPerSec: Long = 0L,
+    /** Проба скорости скачала весь тестовый файл. */
+    val stable: Boolean = false,
+    /** true - это результат пробы СКОРОСТИ, а не задержки. */
+    val isSpeed: Boolean = false,
 ) : Serializable

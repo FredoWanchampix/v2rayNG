@@ -234,7 +234,7 @@ object SidecarEngineManager {
             .redirectErrorStream(true)
             .redirectOutput(log)
             .start()
-        if (!waitPort(port)) {
+        if (!waitPort(port, started)) {
             runCatching { started.destroy() }
             // Полный путь к логу обязателен: движок теперь живёт в read-only
             // nativeLibraryDir, а логи - в filesDir, и «see $engine.log» без пути
@@ -294,11 +294,14 @@ object SidecarEngineManager {
         port > 0 && runCatching { Socket().use { it.connect(InetSocketAddress("127.0.0.1", port), 400); true } }
             .getOrDefault(false)
 
-    private fun waitPort(port: Int): Boolean {
+    private fun waitPort(port: Int, started: Process): Boolean {
         val deadline = System.currentTimeMillis() + PORT_WAIT_MS
         while (System.currentTimeMillis() < deadline) {
             if (isPortOpen(port)) return true
-            if (process?.isAlive != true) return false
+            // Проверяем ЖИВОСТЬ УЖЕ ЗАПУЩЕННОГО процесса: до присваивания в поле
+            // process оно null, и `process?.isAlive != true` возвращал false
+            // мгновенно - движок считался упавшим, хотя он только стартовал.
+            if (!started.isAlive) return false
             Thread.sleep(200)
         }
         return isPortOpen(port)
