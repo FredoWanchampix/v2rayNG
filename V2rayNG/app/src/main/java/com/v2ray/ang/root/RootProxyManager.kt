@@ -433,6 +433,9 @@ object RootProxyManager {
         val lanCidrs = listOf("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
         return buildString {
             appendLine("set +e")
+            appendLine("# Запоминаем прежнее значение ip_forward: teardown вернёт его, а не 0.")
+            appendLine("OLD_IP_FWD=\$(cat /proc/sys/net/ipv4/ip_forward 2>/dev/null)")
+            appendLine("echo \"\$OLD_IP_FWD\" > '$runDir/ip_forward.bak' 2>/dev/null || true")
             appendLine("echo 1 > /proc/sys/net/ipv4/ip_forward 2>/dev/null || true")
             // forward traffic to/from the tun
             appendLine("iptables -N $fwd 2>/dev/null || true")
@@ -565,6 +568,11 @@ object RootProxyManager {
             appendLine("[ -f '$oomGuardPid' ] && kill \$(cat '$oomGuardPid') 2>/dev/null || true")
             appendLine("rm -f '$oomGuardPid'")
             appendLine("echo 0 > /proc/$corePid/oom_score_adj 2>/dev/null || true")
+            // ip_forward включается для LAN-шаринга (NAT клиентов) и не выключался -
+            // глобальный флаг устройства оставался включённым навсегда. Возвращаем
+            // ПРЕЖНЕЕ значение (сохранено при setup), а при его отсутствии - 0.
+            appendLine("echo \$(cat '${runDir}/ip_forward.bak' 2>/dev/null || echo 0) > /proc/sys/net/ipv4/ip_forward 2>/dev/null || true")
+            appendLine("rm -f '${runDir}/ip_forward.bak'")
         }
     }
 }
