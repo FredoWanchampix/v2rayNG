@@ -431,6 +431,8 @@ object RootProxyManager {
             .firstOrNull { Utils.isPureIpAddress(it) && !it.contains(":") }
             ?: AppConfig.ROOT_LAN_DNS
         val lanCidrs = listOf("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")
+        // Каталог runtime: там же лежит сохранённое значение ip_forward (он читается в teardown).
+        val runDir = File(context.filesDir, AppConfig.ROOT_RUNTIME_DIR)
         return buildString {
             appendLine("set +e")
             appendLine("# Запоминаем прежнее значение ip_forward: teardown вернёт его, а не 0.")
