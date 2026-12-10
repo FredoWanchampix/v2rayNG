@@ -596,7 +596,7 @@ private fun fetchWithRetry(
             val latestUrl = "$repoPage/releases/latest"
             LogUtil.i(AppConfig.TAG, "Update check no-API: fetching $latestUrl")
             val html = fetchPlain(latestUrl, viaActiveProfile)
-            Regex("/releases/tag/([^\\"']+)").find(html)?.groupValues?.get(1)
+            Regex("/releases/tag/([^\"']+)").find(html)?.groupValues?.get(1)
                 ?: throw IllegalStateException("No release tag on latest page")
         }
         LogUtil.i(AppConfig.TAG, "Update check no-API: tag=$tag (API said: $apiError)")
