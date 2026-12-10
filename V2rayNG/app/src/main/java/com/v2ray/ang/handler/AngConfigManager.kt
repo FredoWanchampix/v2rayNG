@@ -50,7 +50,11 @@ import javax.net.ssl.SSLException
 object AngConfigManager {
 
     /** How many times a subscription body is fetched before giving up. */
-    private const val SUBSCRIPTION_FETCH_ATTEMPTS = 6
+    /**
+     * Попыток скачивания тела подписки. 10 вместо 6: обрыв TLS у провайдера
+     * длится минутами, а каждая попытка дешёвая (backoff до 30 с).
+     */
+    private const val SUBSCRIPTION_FETCH_ATTEMPTS = 10
 
     private data class ParsedProfile(
         val profile: ProfileItem,
@@ -791,7 +795,9 @@ object AngConfigManager {
                 )
                 if (!transient || attempt == attempts) break
                 try {
-                    Thread.sleep(minOf(1500L * attempt, 6000L))
+                    // Потолок 30 с вместо 6 с: обрыв TLS у провайдера длится
+                    // минутами, и частые повторы только тратят попытки.
+                    Thread.sleep(minOf(2000L * attempt, 30_000L))
                 } catch (_: InterruptedException) {
                     break
                 }
@@ -900,7 +906,12 @@ object AngConfigManager {
             } catch (e: Exception) {
                 LogUtil.e(AppConfig.ANG_PACKAGE, "Update subscription: proxy not ready or other error", e)
                 if (it.subscription.updateViaActiveProxy) {
-                    AngApplication.application.toast("Proxy Error: ${e.message}")
+                    // Точная причина вместо общего «Proxy Error»: обрыв TLS у
+                    // провайдера и мёртвый профиль выглядят одинаково, но лечатся по-разному.
+                    val reason = e.message?.takeIf { m -> m.isNotBlank() } ?: e.javaClass.simpleName
+                    AngApplication.application.toast(
+                        "Подписка '${it.subscription.remarks}' не обновилась после $SUBSCRIPTION_FETCH_ATTEMPTS попыток: $reason. Повторите позже"
+                    )
                 }
                 ""
             }

@@ -180,6 +180,7 @@ object TlsCertFetcher {
         serverName: String?,
         timeoutMs: Long,
         proxy: ProxyRoute? = null,
+        alpn: List<String>? = null,
     ): String? {
         var plain: Socket? = null
         var ssl: SSLSocket? = null
@@ -220,6 +221,12 @@ object TlsCertFetcher {
             // Явно выключаем проверку имени хоста: отпечаток снимается с любого
             // сертификата (trust-all, см. KDoc класса).
             params.endpointIdentificationAlgorithm = null
+            // ALPN: сервер (вещдок эксперимента 10.12) отвергает h3 на TLS-порту
+            // («no application protocol»); с h2 рукопожатие проходит и через
+            // профиль, и напрямую. Для снятия отпечатка ALPN не нужен вовсе,
+            // поэтому h3 (и любой не-h2) не передаём.
+            val requestedAlpn = alpn?.filter { it == "h2" || it == "http/1.1" }.orEmpty()
+            if (requestedAlpn.isNotEmpty()) params.applicationProtocols = requestedAlpn
             wrapped.sslParameters = params
             wrapped.startHandshake()
 

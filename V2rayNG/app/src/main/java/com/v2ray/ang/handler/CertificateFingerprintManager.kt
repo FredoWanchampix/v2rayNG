@@ -102,7 +102,18 @@ object CertificateFingerprintManager {
         val needsIp = useQuic || attempts.any { it == SubscriptionCertPolicy.FetchAttempt.DIRECT }
         val dialAddress = if (needsIp) resolveDialAddress(server) else server
 
-        for (attempt in attempts) {
+        // Попытка через профиль повторяется один раз (б): рукопожатие поверх
+        // туннеля может оборваться на транзиентной ошибке, а список попыток
+        // хранит по одному элементу на маршрут.
+        val plan = attempts.flatMap { a ->
+            if (a == SubscriptionCertPolicy.FetchAttempt.VIA_PROFILE) listOf(a, a) else listOf(a)
+        }
+        for ((index, attempt) in plan.withIndex()) {
+            if (index > 0 && plan[index - 1] == SubscriptionCertPolicy.FetchAttempt.VIA_PROFILE &&
+                attempt == SubscriptionCertPolicy.FetchAttempt.VIA_PROFILE
+            ) {
+                LogUtil.i(AppConfig.TAG, "Cert fetch: retrying VIA_PROFILE once for ${profile.remarks}")
+            }
             // Таймаут зависит от маршрута: через профиль рукопожатие идёт поверх
             // туннеля и по вещдоку занимает до ~5,5 с при прежнем лимите ровно 5 с
             // (см. SubscriptionCertPolicy.timeoutMsFor). Прямой путь не меняется.
@@ -116,6 +127,8 @@ object CertificateFingerprintManager {
                         serverName = serverName,
                         timeoutMs = timeoutMs,
                         proxy = proxyRoute,
+                        // ALPN профиля: TlsCertFetcher оставит только h2/http1.1 (h3 сервер отвергает).
+                        alpn = profile.alpn?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() },
                     )
                 else -> TlsCertFetcher.fetchTls(
                     address = dialAddress,
