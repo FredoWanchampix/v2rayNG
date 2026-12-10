@@ -105,19 +105,26 @@ object UpdateDownloadLogger {
         if (isProblem(message, throwable != null)) {
             sessionProblems.incrementAndGet()
         }
-        val dir = logDir ?: UpdatePaths.ensureWritableDir(context).also { logDir = it }
-        val file = UpdatePaths.logFile(dir)
-        try {
-            file.parentFile?.let { if (!it.exists()) it.mkdirs() }
-            rotateIfNeeded(file)
-            FileWriter(file, true).use { writer ->
-                writer.append(line)
-                writer.append('\n')
-                writer.flush()
+        val primary = logDir ?: UpdatePaths.ensureWritableDir(context).also { logDir = it }
+        // Требование владельца: лог обязан быть И в общей папке Download/<app>, И в
+        // приватной filesDir/updates. Один каталог - потеря улик при недоступной
+        // записи в другой (или при очистке одной из них).
+        val dirs = linkedSetOf(primary, File(context.filesDir, UpdatePaths.PRIVATE_DIR_NAME),
+            UpdatePaths.dir(context))
+        for (dir in dirs) {
+            val file = UpdatePaths.logFile(dir)
+            try {
+                file.parentFile?.let { if (!it.exists()) it.mkdirs() }
+                rotateIfNeeded(file)
+                FileWriter(file, true).use { writer ->
+                    writer.append(line)
+                    writer.append('\n')
+                    writer.flush()
+                }
+            } catch (e: Exception) {
+                // Одна недоступная папка не должна лишать лога вторую.
+                Log.w(AppConfig.TAG, "UpdateDownloadLogger: failed to write ${file.absolutePath}", e)
             }
-        } catch (e: Exception) {
-            // Лог не должен ронять загрузку: пишем хотя бы в logcat.
-            Log.w(AppConfig.TAG, "UpdateDownloadLogger: failed to write ${file.absolutePath}", e)
         }
     }
 
@@ -128,16 +135,18 @@ object UpdateDownloadLogger {
      * READY. Если были проблемы — файл остаётся (улики для диагностики).
      * Ошибка удаления не критична (файл просто останется).
      */
-    fun deleteIfClean() {
+    fun deleteIfClean(context: Context) {
         if (sessionHadProblems()) return
-        val dir = logDir ?: return
-        try {
-            val file = UpdatePaths.logFile(dir)
-            if (file.exists() && file.delete()) {
-                Log.i(AppConfig.TAG, "UpdateDownloadLogger: clean session, log file deleted")
+        val primary = logDir ?: return
+        for (dir in linkedSetOf(primary, File(context.filesDir, UpdatePaths.PRIVATE_DIR_NAME), UpdatePaths.dir(context))) {
+            try {
+                val file = UpdatePaths.logFile(dir)
+                if (file.exists() && file.delete()) {
+                    Log.i(AppConfig.TAG, "UpdateDownloadLogger: clean session, log file deleted")
+                }
+            } catch (_: Exception) {
+                // не критично
             }
-        } catch (_: Exception) {
-            // не критично
         }
     }
 

@@ -460,6 +460,7 @@ class UpdateDownloadService : Service() {
         val assetName = intent.getStringExtra(EXTRA_ASSET_NAME).orEmpty()
         val downloadUrl = intent.getStringExtra(EXTRA_DOWNLOAD_URL).orEmpty()
         if (releaseTag.isEmpty() || assetName.isEmpty() || downloadUrl.isEmpty()) {
+            UpdateDownloadLogger.log(this, "ACTION_START without extras (tag='$releaseTag', asset='$assetName'), ignoring")
             LogUtil.w(AppConfig.TAG, "UpdateDownloadService: ACTION_START without extras, ignoring")
             stopSelfIfIdle()
             return
@@ -468,6 +469,7 @@ class UpdateDownloadService : Service() {
         // приватный каталог). Проверяем фактически: если ни один не доступен
         // (крайне редко — нет места/сбой ФС), честно сообщаем и не качаем.
         if (!UpdatePaths.isUsable(workDir)) {
+            UpdateDownloadLogger.log(this, "work dir is not usable: ${workDir.absolutePath}")
             failDownload(getString(R.string.update_download_error_storage), keepNotification = false)
             return
         }
@@ -480,9 +482,15 @@ class UpdateDownloadService : Service() {
                     // Реально качается прямо сейчас: НЕ перезаписываем state из
                     // MMKV (иначе затрём параллельный прогресс сегментов),
                     // только показываем текущий прогресс.
+                    UpdateDownloadLogger.log(this, "start ignored: download already running for ${state.releaseTag}/${state.assetName}")
                     ensureForeground()
                     return
                 }
+                // Состояние «качается», а задачи нет: так остаётся после kill процесса,
+                // выхода из клиента или падения сервиса. Раньше это был молчаливый
+                // return - нажатие «Скачать» ничего не запускало и НЕ ПИСАЛО НИ ОДНОЙ
+                // строки лога ни в приватную, ни в общую папку.
+                UpdateDownloadLogger.log(this, "stale DOWNLOADING state without live job: resuming instead of ignoring")
                 // Служебный случай: состояние «качается», а джоба нет (сервис
                 // только что перезапущен) — подхватываем сохранённое и докачиваем.
                 state = existing ?: state
@@ -1438,7 +1446,7 @@ class UpdateDownloadService : Service() {
         // после успешного скачивания+склейки+проверки хэша, но ТОЛЬКО если за
         // эту сессию не было ни одной ошибки/заминки (иначе улики остаются).
         // ПОСЛЕ всех финальных записей — чтобы каждая учитывалась счётчиком.
-        UpdateDownloadLogger.deleteIfClean()
+        UpdateDownloadLogger.deleteIfClean(this)
         // Сервис больше не нужен, но уведомление с кнопкой «Установить»
         // обязано жить и после выхода из клиента: DETACH оставляет его в
         // шторке, а сама кнопка — это PendingIntent.getActivity прямо в
