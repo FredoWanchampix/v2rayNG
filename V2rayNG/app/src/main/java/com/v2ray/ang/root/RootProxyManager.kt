@@ -180,7 +180,7 @@ object RootProxyManager {
             }
             // optionally route hotspot / USB-tethered clients through the tun too
             if (lanShare) {
-                append(buildLanShareSetup(captureDeviceTraffic, ipv6))
+                append(buildLanShareSetup(context, captureDeviceTraffic, ipv6))
             }
             if (captureDeviceTraffic) {
                 // IPv6 is best-effort: never fail the (working) IPv4 setup over it.
@@ -419,7 +419,7 @@ object RootProxyManager {
      * Mirrors Magic_V2Ray's hotspot rules (FORWARD accept, DNS DNAT, source-based policy
      * routing for private client ranges, MSS clamp).
      */
-    private fun buildLanShareSetup(captureDeviceTraffic: Boolean, ipv6: Boolean): String {
+    private fun buildLanShareSetup(context: Context, captureDeviceTraffic: Boolean, ipv6: Boolean): String {
         val fwd = AppConfig.ROOT_FWD_CHAIN
         val dnsChain = AppConfig.ROOT_DNS_CHAIN
         val v6fwd = AppConfig.ROOT_V6_FWD_CHAIN
