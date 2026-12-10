@@ -590,8 +590,11 @@ private fun fetchWithRetry(
             val atom = fetchPlain(atomUrl, viaActiveProfile)
             val first = Regex("<entry>[\\s\\S]*?</entry>").find(atom)?.value
                 ?: throw IllegalStateException("No release entry in Atom feed")
-            Regex("<title>([^<]+)</title>").findAll(first).firstOrNull()?.groupValues?.get(1)
-                ?: throw IllegalStateException("No title in Atom entry")
+            // Тег берётся из ссылки релиза, А НЕ из <title>: заголовок у всех
+            // наших релизов одинаковый («v2rayNG 2.4.2 — сборка форка»), и
+            // именно из-за него expanded_assets получал 404.
+            Regex("/releases/tag/([^\"]+)").find(first)?.groupValues?.get(1)
+                ?: throw IllegalStateException("No release tag in Atom entry")
         } else {
             val latestUrl = "$repoPage/releases/latest"
             LogUtil.i(AppConfig.TAG, "Update check no-API: fetching $latestUrl")
