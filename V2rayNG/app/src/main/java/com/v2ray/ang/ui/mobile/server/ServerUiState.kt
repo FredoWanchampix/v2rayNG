@@ -19,6 +19,7 @@ import com.v2ray.ang.enums.EConfigType
 import com.v2ray.ang.enums.NetworkType
 import com.v2ray.ang.extension.nullIfBlank
 import com.v2ray.ang.util.JsonUtil
+import com.v2ray.ang.util.NoiseProfileUtil
 
 class ServerUiState(
     configType: EConfigType,
@@ -451,7 +452,19 @@ class ServerUiState(
                 pinnedCA256 = initialConfig.pinnedCA256 ?: "",
                 // Mimic редактируется формой Hysteria2: транспорт восстанавливается
                 // из сохранённого типа, иначе Mimic-профиль открылся бы как hy2.
-                hy2Transport = if (initialConfig.configType == EConfigType.MIMIC) "mimic" else ""
+                hy2Transport = if (initialConfig.configType == EConfigType.MIMIC) "mimic" else "",
+                // Эти поля toProfileItem сохраняет, а форма их не читала -
+                // при открытии профиля они выглядели пустыми.
+                ocFlavor = initialConfig.ocservFlavor ?: "anyconnect",
+                ocAuthGroup = initialConfig.ocservAuthGroup ?: "",
+                fptnToken = initialConfig.fptnToken ?: "",
+                // Mimic-домены тоже редактируются формой Hysteria2 и раньше не восстанавливались.
+                mimicDomains = initialConfig.mimicDomains ?: "",
+                // Явный список шума: без него поле шума в редакторе пустое,
+                // хотя fm профиля его содержит.
+                noisesJson = initialConfig.noisesJson
+                    ?: NoiseProfileUtil.extractNoises(initialConfig.finalMask)
+                    ?: ""
             ).apply {
                 runCatching {
                     org.json.JSONObject(initialConfig.hysteriaOptions.orEmpty())

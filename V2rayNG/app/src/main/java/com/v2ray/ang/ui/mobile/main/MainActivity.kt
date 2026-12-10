@@ -43,6 +43,11 @@ import com.v2ray.ang.ui.mobile.server.ServerGroupActivity
 import com.v2ray.ang.ui.mobile.server.ServerHttpActivity
 import com.v2ray.ang.ui.mobile.server.ServerHysteria2Activity
 import com.v2ray.ang.ui.mobile.server.ServerMasqueActivity
+import com.v2ray.ang.ui.mobile.server.ServerAmneziaActivity
+import com.v2ray.ang.ui.mobile.server.ServerFptnActivity
+import com.v2ray.ang.ui.mobile.server.ServerHysteriaActivity
+import com.v2ray.ang.ui.mobile.server.ServerNaiveActivity
+import com.v2ray.ang.ui.mobile.server.ServerOpenconnectActivity
 import com.v2ray.ang.ui.mobile.server.ServerProxyChainActivity
 import com.v2ray.ang.ui.mobile.server.ServerShadowsocksActivity
 import com.v2ray.ang.ui.mobile.server.ServerSocksActivity
@@ -246,6 +251,11 @@ open class MainActivity : HelperBaseComponentActivity() {
             EConfigType.WIREGUARD.value -> Intent(this, ServerWireguardActivity::class.java)
             EConfigType.HYSTERIA2.value -> Intent(this, ServerHysteria2Activity::class.java)
             EConfigType.MASQUE.value -> Intent(this, ServerMasqueActivity::class.java)
+            EConfigType.HYSTERIA.value -> Intent(this, ServerHysteriaActivity::class.java)
+            EConfigType.AMNEZIAWG.value -> Intent(this, ServerAmneziaActivity::class.java)
+            EConfigType.NAIVE.value -> Intent(this, ServerNaiveActivity::class.java)
+            EConfigType.OPENCONNECT.value -> Intent(this, ServerOpenconnectActivity::class.java)
+            EConfigType.FPTN.value -> Intent(this, ServerFptnActivity::class.java)
             else -> Intent(this, ServerHttpActivity::class.java).apply {
                 putExtra("createConfigType", createConfigType)
             }
@@ -290,6 +300,13 @@ open class MainActivity : HelperBaseComponentActivity() {
             EConfigType.WIREGUARD -> ServerWireguardActivity::class.java
             EConfigType.HYSTERIA2 -> ServerHysteria2Activity::class.java
             EConfigType.MASQUE -> ServerMasqueActivity::class.java
+            // Hysteria v1, AmneziaWG, Naive, OpenConnect и FPTN имеют свои редакторы
+            // (формы в ui/mobile/server); без этих веток открывался HTTP-редактор.
+            EConfigType.HYSTERIA -> ServerHysteriaActivity::class.java
+            EConfigType.AMNEZIAWG -> ServerAmneziaActivity::class.java
+            EConfigType.NAIVE -> ServerNaiveActivity::class.java
+            EConfigType.OPENCONNECT -> ServerOpenconnectActivity::class.java
+            EConfigType.FPTN -> ServerFptnActivity::class.java
             else -> ServerHttpActivity::class.java
         }
         val intent = Intent(this, activityClass).apply {
