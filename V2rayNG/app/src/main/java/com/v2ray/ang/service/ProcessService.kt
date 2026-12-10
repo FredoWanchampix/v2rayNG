@@ -7,8 +7,17 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+/**
+ * Обёртка над одним внешним процессом.
+ *
+ * Потокобезопасность: [process] читается и пишется только под [lock]. Раньше
+ * поле было обычным var без синхронизации, и [stopProcess] мог увидеть
+ * устаревшее null или промахнуться в окне между start() и присваиванием.
+ */
 class ProcessService {
+    @Volatile
     private var process: Process? = null
+    private val lock = Any()
 
     /**
      * Runs a process with the given command.
@@ -18,33 +27,45 @@ class ProcessService {
     fun runProcess(context: Context, cmd: MutableList<String>) {
         LogUtil.i(AppConfig.TAG, cmd.toString())
 
-        try {
-            val proBuilder = ProcessBuilder(cmd)
-            proBuilder.redirectErrorStream(true)
-            process = proBuilder
+        val started = try {
+            ProcessBuilder(cmd)
+                .redirectErrorStream(true)
                 .directory(context.filesDir)
                 .start()
-
-            CoroutineScope(Dispatchers.IO).launch {
-                Thread.sleep(50L)
-                LogUtil.i(AppConfig.TAG, "runProcess check")
-                process?.waitFor()
-                LogUtil.i(AppConfig.TAG, "runProcess exited")
-            }
-            LogUtil.i(AppConfig.TAG, process.toString())
-
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, e.toString(), e)
+            LogUtil.e(AppConfig.TAG, "Failed to start process", e)
+            return
         }
+
+        // Предыдущий процесс не оставляем сиротой: повторный старт его заменяет.
+        val previous = synchronized(lock) {
+            val old = process
+            process = started
+            old
+        }
+        previous?.let { runCatching { it.destroy() } }
+
+        CoroutineScope(Dispatchers.IO).launch {
+            // Захваченный экземпляр, а не поле: новый запуск не должен
+            // заставлять эту корутину ждать ЧУЖОЙ процесс.
+            started.waitFor()
+            LogUtil.i(AppConfig.TAG, "runProcess exited")
+        }
+        LogUtil.i(AppConfig.TAG, started.toString())
     }
 
     /**
      * Stops the running process.
      */
     fun stopProcess() {
+        val running = synchronized(lock) {
+            val current = process
+            process = null
+            current
+        }
         try {
             LogUtil.i(AppConfig.TAG, "runProcess destroy")
-            process?.destroy()
+            running?.destroy()
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to destroy process", e)
         }
