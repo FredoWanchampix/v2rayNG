@@ -504,7 +504,14 @@ object UpdateDownloader {
                                         output.flush()
                                     }
                                 }
-                                SegmentOutcome.Complete(written, validator)
+                                // Пустой ответ - не "готово": без проверки Complete
+                                // вернулся бы при нуле байт, а хэш поймал бы это только
+                                // на склейке (а склейки в этом пути нет вовсе).
+                                if (written <= 0L) {
+                                    SegmentOutcome.Transient("empty body (written=0)")
+                                } else {
+                                    SegmentOutcome.Complete(written, validator)
+                                }
                             } else if (UpdateDecisions.isRetriableHttp(response.code)) {
                                 SegmentOutcome.Transient("HTTP ${response.code}")
                             } else {
