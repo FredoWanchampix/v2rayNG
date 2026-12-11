@@ -124,6 +124,36 @@
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
         <activity
+            android:name=".ui.mobile.server.ServerHysteriaActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:label="@string/title_add_amneziawg"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerAmneziaActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:label="@string/title_add_amneziawg"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerNaiveActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:label="@string/title_add_naive"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerOpenconnectActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:label="@string/title_add_openconnect"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".ui.mobile.server.ServerFptnActivity"
+            android:configChanges="keyboard|keyboardHidden|orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:exported="false"
+            android:label="@string/title_add_fptn"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".ui.mobile.server.ServerMasqueActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />
