@@ -674,10 +674,10 @@
     <string name="title_add_mimic">Add Mimic (Hysteria2 transport) server</string>
     <string name="engine_sidecar_missing">Sidecar engine for %1$s is not bundled with this build</string>
     <string name="engine_sidecar_failed">Sidecar engine failed to start: %1$s</string>
-    <string name="menu_item_import_config_manually_amneziawg">Manually[AmneziaWG]</string>
-    <string name="menu_item_import_config_manually_naive">Manually[NaiveProxy]</string>
-    <string name="menu_item_import_config_manually_openconnect">Manually[OpenConnect]</string>
-    <string name="menu_item_import_config_manually_fptn">Manually[FPTN]</string>
+    <string name="menu_item_import_config_manually_amneziawg">Add [AmneziaWG]</string>
+    <string name="menu_item_import_config_manually_naive">Add [NaiveProxy]</string>
+    <string name="menu_item_import_config_manually_openconnect">Add [OpenConnect]</string>
+    <string name="menu_item_import_config_manually_fptn">Add [FPTN]</string>
     <string name="server_lab_hy2_transport">Transport</string>
     <string name="server_lab_hy2_transport_hint">Default runs on the Xray core (obfuscation, port hopping, TLS). Mimic runs the standalone mimic-client engine and only uses the server, the uuid and the mimicry domains.</string>
     <string name="mimic_lab_uuid">UUID</string>
