@@ -45,7 +45,7 @@
     <string name="menu_item_import_config_manually_trojan">Добавить Trojan</string>
     <string name="menu_item_import_config_manually_wireguard">Добавить WireGuard</string>
     <string name="menu_item_import_config_manually_hysteria2">Добавить Hysteria2</string>
-    <string name="menu_item_import_config_manually_hysteria">Добавить [Hysteria]</string>
+    <string name="menu_item_import_config_manually_hysteria">Добавить Hysteria</string>
     <string name="server_lab_hy1_auth">auth (строковый токен)</string>
     <string name="server_lab_hy1_auth_hint">Строка auth Hysteria v1; base64-форма декодируется при импорте</string>
     <string name="server_lab_hy1_protocol">protocol</string>
@@ -655,10 +655,10 @@
     <string name="title_add_mimic">Добавить сервер Mimic (транспорт Hysteria2)</string>
     <string name="engine_sidecar_missing">Движок sidecar для %1$s не входит в эту сборку</string>
     <string name="engine_sidecar_failed">Движок sidecar не запустился: %1$s</string>
-    <string name="menu_item_import_config_manually_amneziawg">Добавить [AmneziaWG]</string>
-    <string name="menu_item_import_config_manually_naive">Добавить [NaiveProxy]</string>
-    <string name="menu_item_import_config_manually_openconnect">Добавить [OpenConnect]</string>
-    <string name="menu_item_import_config_manually_fptn">Добавить [FPTN]</string>
+    <string name="menu_item_import_config_manually_amneziawg">Добавить AmneziaWG</string>
+    <string name="menu_item_import_config_manually_naive">Добавить NaiveProxy</string>
+    <string name="menu_item_import_config_manually_openconnect">Добавить OpenConnect</string>
+    <string name="menu_item_import_config_manually_fptn">Добавить FPTN</string>
     <string name="server_lab_hy2_transport">Транспорт</string>
     <string name="server_lab_hy2_transport_hint">Default — на ядре Xray (обфускация, port hopping, TLS). Mimic — на отдельном движке mimic-client, которому нужны только сервер, uuid и домены мимикрии.</string>
     <string name="mimic_lab_uuid">UUID</string>
