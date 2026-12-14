@@ -23,8 +23,8 @@ android {
         applicationId = "com.v2ray.ang"
         minSdk = 24
         targetSdk = 37
-        versionCode = 762
-        versionName = "2.4.2"
+        versionCode = 765
+        versionName = "2.4.5"
 
         // Коммит, из которого собран APK: позволяет проверке обновлений
         // отличать беты ОДНОЙ версии (2.4.2-beta.A от 2.4.2-beta.B), которые
