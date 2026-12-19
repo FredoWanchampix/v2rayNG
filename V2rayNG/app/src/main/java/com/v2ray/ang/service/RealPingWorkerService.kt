@@ -71,7 +71,13 @@ internal object RealPingMeasure {
     suspend fun measure(guid: String): Long {
         val retFailure = FAIL
 
-        val config = MmkvManager.decodeServerConfig(guid) ?: return retFailure
+        val config = MmkvManager.decodeServerConfig(guid) ?: run {
+            LogUtil.w(
+                AppConfig.TAG,
+                "RealPing: профиль $guid не найден в хранилище, измерение невозможно"
+            )
+            return retFailure
+        }
 
         // Профили, для которых временное ядро Xray построить невозможно (сейчас это
         // FPTN: fptn-client владеет собственным TUN, Xray-конфига для него нет),
@@ -135,6 +141,10 @@ internal object RealPingMeasure {
                 try {
                     val configResult = CoreConfigManager.getV2rayConfig4Speedtest(context, guid)
                     if (!configResult.status) {
+                        LogUtil.w(
+                            AppConfig.TAG,
+                            "RealPing: не удалось построить конфиг для профиля $guid: ${configResult.errorMessage}"
+                        )
                         return@runExclusiveProbe retFailure
                     }
                     CoreNativeManager.measureOutboundDelay(
@@ -146,7 +156,7 @@ internal object RealPingMeasure {
                         try {
                             SidecarEngineManager.releaseAfterProbe()
                         } catch (e: Exception) {
-                            LogUtil.w(AppConfig.TAG, "RealPing: failed to stop probe engine: ${e.message}")
+                            LogUtil.w(AppConfig.TAG, "RealPing: не удалось остановить тестовый движок для $guid: ${e.message}")
                         }
                     }
                 }

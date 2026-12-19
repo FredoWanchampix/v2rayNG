@@ -239,7 +239,11 @@ data class V2rayConfig(
                 var publicKey: String? = null,
                 var shortId: String? = null,
                 var spiderX: String? = null,
-                var mldsa65Verify: String? = null
+                var mldsa65Verify: String? = null,
+                // Диагностика REALITY: включает вывод отладки рукопожатия в лог ядра.
+                // Устанавливается ТОЛЬКО в тестовом конфиге (postProcessForSpeedtest),
+                // рабочий профиль не затрагивается.
+                var show: Boolean? = null
             )
 
             data class QuicSettingBean(

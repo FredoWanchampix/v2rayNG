@@ -519,6 +519,13 @@ object CoreConfigManager {
         v2rayConfig.stats = null
         v2rayConfig.policy = null
         v2rayConfig.outbounds.forEach { key -> key.mux = null }
+        // Пункт 1: диагностика REALITY. Включаем show для каждого
+        // REALITY-профиля, чтобы ядро печатало отладку рукопожатия:
+        // применённый fingerprint, поддержку TLS 1.3, причину отказа.
+        // Рабочий конфиг профиля не затрагивается.
+        v2rayConfig.outbounds.forEach { outbound ->
+            outbound.streamSettings?.realitySettings?.show = true
+        }
     }
 
     /**
